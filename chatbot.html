@@ -1,0 +1,819 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>HASSAN ALI CHAT BOT - Team VORTEX</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Font Awesome Icons -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <!-- Google Fonts -->
+    <link href="https://fonts.googleapis.com/css2?family=Fira+Code:wght@400;500;600&family=Orbitron:wght@500;700;900&family=Rajdhani:wght@500;600;700&display=swap" rel="stylesheet">
+    <!-- Marked.js for Markdown Rendering -->
+    <script src="https://cdn.jsdelivr.net/npm/marked/marked.min.js"></script>
+    <!-- Highlight.js for Syntax Highlighting -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.8.0/styles/tokyo-night-dark.min.css">
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.8.0/highlight.min.js"></script>
+
+    <style>
+        * {
+            box-sizing: border-box;
+        }
+        body {
+            font-family: 'Rajdhani', sans-serif;
+            background-color: #05070e;
+            color: #e2e8f0;
+            overflow-x: hidden;
+        }
+        .font-code { font-family: 'Fira Code', monospace; }
+        .font-orbitron { font-family: 'Orbitron', sans-serif; }
+
+        /* Neon Glow Utility Classes */
+        .glow-cyan { text-shadow: 0 0 10px rgba(6, 182, 212, 0.8), 0 0 20px rgba(6, 182, 212, 0.4); }
+        .glow-pink { text-shadow: 0 0 10px rgba(236, 72, 153, 0.8), 0 0 20px rgba(236, 72, 153, 0.4); }
+        .box-glow-cyan { box-shadow: 0 0 20px rgba(6, 182, 212, 0.25), inset 0 0 10px rgba(6, 182, 212, 0.1); }
+        .box-glow-pink { box-shadow: 0 0 25px rgba(236, 72, 153, 0.3), inset 0 0 15px rgba(236, 72, 153, 0.15); }
+
+        /* Glassmorphism Panel */
+        .glass-panel {
+            background: rgba(13, 18, 36, 0.75);
+            backdrop-filter: blur(16px);
+            border: 1px solid rgba(255, 255, 255, 0.08);
+        }
+        .glass-card {
+            background: rgba(18, 25, 48, 0.6);
+            backdrop-filter: blur(12px);
+            border: 1px solid rgba(255, 255, 255, 0.05);
+        }
+
+        /* Custom Scrollbar */
+        ::-webkit-scrollbar {
+            width: 6px;
+            height: 6px;
+        }
+        ::-webkit-scrollbar-track {
+            background: rgba(5, 8, 18, 0.5);
+        }
+        ::-webkit-scrollbar-thumb {
+            background: rgba(6, 182, 212, 0.3);
+            border-radius: 3px;
+        }
+        ::-webkit-scrollbar-thumb:hover {
+            background: rgba(6, 182, 212, 0.6);
+        }
+
+        /* Markdown Styles inside Messages */
+        .markdown-body h1, .markdown-body h2, .markdown-body h3 {
+            font-family: 'Orbitron', sans-serif;
+            color: #38bdf8;
+            margin-top: 0.75rem;
+            margin-bottom: 0.4rem;
+            font-weight: 700;
+        }
+        .markdown-body h1 { font-size: 1.25rem; }
+        .markdown-body h2 { font-size: 1.1rem; color: #c084fc; }
+        .markdown-body h3 { font-size: 1rem; color: #f472b6; }
+        .markdown-body p { margin-bottom: 0.6rem; line-height: 1.6; }
+        .markdown-body ul, .markdown-body ol { margin-left: 1.2rem; margin-bottom: 0.6rem; list-style-type: disc; }
+        .markdown-body code:not(pre code) {
+            background: rgba(255, 255, 255, 0.12);
+            color: #ec4899;
+            padding: 0.15rem 0.4rem;
+            border-radius: 0.25rem;
+            font-family: 'Fira Code', monospace;
+            font-size: 0.85em;
+        }
+        .markdown-body pre {
+            border-radius: 0.75rem;
+            margin: 0.75rem 0;
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            overflow-x: auto;
+        }
+
+        /* Typing Dots Animation */
+        @keyframes typing-bounce {
+            0%, 80%, 100% { transform: translateY(0); }
+            40% { transform: translateY(-6px); }
+        }
+        .dot1 { animation: typing-bounce 1.2s infinite ease-in-out 0s; }
+        .dot2 { animation: typing-bounce 1.2s infinite ease-in-out 0.2s; }
+        .dot3 { animation: typing-bounce 1.2s infinite ease-in-out 0.4s; }
+
+        /* Mic Pulse Animation */
+        @keyframes pulse-ring {
+            0% { transform: scale(0.9); opacity: 0.8; }
+            50% { transform: scale(1.3); opacity: 0.3; }
+            100% { transform: scale(1.6); opacity: 0; }
+        }
+        .mic-wave {
+            position: absolute;
+            inset: -4px;
+            border-radius: 50%;
+            background: rgba(236, 72, 153, 0.6);
+            animation: pulse-ring 1.5s cubic-bezier(0.215, 0.61, 0.355, 1) infinite;
+        }
+    </style>
+</head>
+<body class="h-screen w-screen flex flex-col md:flex-row overflow-hidden relative">
+
+    <!-- Ambient Glowing Background Circles -->
+    <div class="fixed top-[-10%] left-[-10%] w-96 h-96 bg-cyan-600/15 rounded-full blur-3xl pointer-events-none z-0"></div>
+    <div class="fixed bottom-[-10%] right-[-10%] w-96 h-96 bg-purple-600/15 rounded-full blur-3xl pointer-events-none z-0"></div>
+
+    <!-- SIDEBAR / SETTINGS PANEL -->
+    <aside id="sidebar" class="fixed md:static inset-y-0 left-0 w-80 glass-panel z-40 transform -translate-x-full md:translate-x-0 transition-transform duration-300 flex flex-col border-r border-cyan-500/20 shrink-0">
+        
+        <!-- Sidebar Header -->
+        <div class="p-4 border-b border-white/10 flex items-center justify-between">
+            <div class="flex items-center gap-3">
+                <div class="w-10 h-10 rounded-xl bg-gradient-to-tr from-cyan-500 via-indigo-600 to-pink-500 flex items-center justify-center text-white font-orbitron font-black text-xl shadow-lg shadow-cyan-500/40">
+                    <i class="fa-solid fa-robot"></i>
+                </div>
+                <div>
+                    <h1 class="font-orbitron font-black text-base tracking-wider text-transparent bg-clip-text bg-gradient-to-r from-cyan-400 via-pink-400 to-purple-400 glow-cyan">
+                        HASSAN ALI
+                    </h1>
+                    <p class="text-[10px] text-cyan-400/90 font-orbitron tracking-widest">POWERED BY TEAM VORTEX</p>
+                </div>
+            </div>
+            <button onclick="novaApp.toggleSidebar()" class="md:hidden text-gray-400 hover:text-white p-2">
+                <i class="fa-solid fa-xmark text-lg"></i>
+            </button>
+        </div>
+
+        <!-- Sidebar Content Controls -->
+        <div class="p-4 flex-grow overflow-y-auto space-y-6">
+
+            <!-- Persona Selector -->
+            <div>
+                <label class="block text-xs font-orbitron text-cyan-400 mb-2 flex items-center gap-2">
+                    <i class="fa-solid fa-user-gear"></i> SYSTEM PERSONA
+                </label>
+                <select id="persona-select" onchange="novaApp.changePersona()" class="w-full bg-slate-950 text-cyan-300 text-xs font-semibold px-3 py-2.5 rounded-xl border border-cyan-500/30 focus:outline-none focus:border-cyan-400 cursor-pointer">
+                    <option value="cyberpunk">Cyberpunk Assistant (Tech & Futuristic)</option>
+                    <option value="bilingual">Urdu / Hindi Companion (Hinglish/Urdu)</option>
+                    <option value="coder">Senior Coding Expert (Clean Code)</option>
+                    <option value="tutor">Friendly Tutor (Simple Explanations)</option>
+                </select>
+                <div id="persona-desc" class="text-[11px] text-gray-400 mt-2 bg-black/40 p-2.5 rounded-lg border border-white/5 italic leading-relaxed">
+                    Default cybernetic assistant ready to answer complex technology queries.
+                </div>
+            </div>
+
+            <!-- Language & Speech Output Settings -->
+            <div>
+                <label class="block text-xs font-orbitron text-pink-400 mb-2 flex items-center gap-2">
+                    <i class="fa-solid fa-sliders"></i> AUDIO & SPEECH
+                </label>
+                <div class="space-y-3 bg-black/40 p-3 rounded-xl border border-white/5">
+                    <div class="flex justify-between items-center text-xs">
+                        <span class="text-gray-300">Auto Voice Output (TTS)</span>
+                        <input type="checkbox" id="tts-toggle" onchange="novaApp.toggleTTS()" class="w-4 h-4 accent-pink-500 cursor-pointer">
+                    </div>
+                    <div class="flex justify-between items-center text-xs">
+                        <span class="text-gray-300">Voice Language</span>
+                        <select id="voice-lang-select" class="bg-slate-900 text-xs text-cyan-400 px-2 py-1 rounded border border-white/10">
+                            <option value="ur-PK">Urdu (Pakistan)</option>
+                            <option value="hi-IN">Hindi (India)</option>
+                            <option value="en-US">English (US)</option>
+                            <option value="ar-SA">Arabic</option>
+                            <option value="es-ES">Spanish</option>
+                            <option value="fr-FR">French</option>
+                        </select>
+                    </div>
+                </div>
+            </div>
+
+            <!-- API Key Management -->
+            <div>
+                <label class="block text-xs font-orbitron text-cyan-400 mb-2 flex items-center gap-2">
+                    <i class="fa-solid fa-key"></i> GEMINI API KEY
+                </label>
+                <div class="space-y-2">
+                    <input type="password" id="api-key-input" placeholder="AIzaSy... (Leave empty for default)" class="w-full bg-slate-950 text-xs font-code text-cyan-200 px-3 py-2.5 rounded-xl border border-white/10 focus:outline-none focus:border-cyan-400">
+                    <button onclick="novaApp.saveApiKey()" class="w-full py-2 bg-cyan-500/20 hover:bg-cyan-500/30 border border-cyan-500/40 rounded-xl text-xs font-orbitron font-bold text-cyan-300 transition">
+                        SAVE KEY
+                    </button>
+                </div>
+            </div>
+
+            <!-- Chat Actions & Export -->
+            <div>
+                <label class="block text-xs font-orbitron text-gray-400 mb-2">MANAGE CONVERSATION</label>
+                <div class="grid grid-cols-2 gap-2">
+                    <button onclick="novaApp.exportChat('txt')" class="py-2 bg-white/5 hover:bg-white/10 border border-white/10 rounded-xl text-xs font-orbitron text-gray-300 transition flex items-center justify-center gap-1.5">
+                        <i class="fa-solid fa-file-arrow-down text-cyan-400"></i> Export TXT
+                    </button>
+                    <button onclick="novaApp.exportChat('json')" class="py-2 bg-white/5 hover:bg-white/10 border border-white/10 rounded-xl text-xs font-orbitron text-gray-300 transition flex items-center justify-center gap-1.5">
+                        <i class="fa-solid fa-code text-pink-400"></i> Export JSON
+                    </button>
+                </div>
+                <button onclick="novaApp.clearChat()" class="w-full mt-2 py-2 bg-pink-500/10 hover:bg-pink-500/20 border border-pink-500/30 rounded-xl text-xs font-orbitron font-bold text-pink-400 transition flex items-center justify-center gap-2">
+                    <i class="fa-solid fa-trash-can"></i> CLEAR CHAT HISTORY
+                </button>
+            </div>
+
+        </div>
+
+        <!-- Sidebar Footer Status -->
+        <div class="p-3 border-t border-white/10 text-center text-[10px] text-gray-500 font-orbitron flex justify-between items-center px-4">
+            <span class="flex items-center gap-1.5">
+                <span class="w-2 h-2 rounded-full bg-emerald-400 animate-pulse"></span> SYSTEM ONLINE
+            </span>
+            <span>TEAM VORTEX</span>
+        </div>
+    </aside>
+
+    <!-- MAIN CHAT CONTAINER -->
+    <main class="flex-grow flex flex-col h-full relative z-10 overflow-hidden">
+
+        <!-- Top Navigation Bar -->
+        <header class="glass-panel border-b border-cyan-500/20 px-4 py-3 flex justify-between items-center shrink-0">
+            <div class="flex items-center gap-3">
+                <button onclick="novaApp.toggleSidebar()" class="md:hidden text-cyan-400 p-2 text-lg">
+                    <i class="fa-solid fa-bars"></i>
+                </button>
+                <div>
+                    <h2 class="font-orbitron font-bold text-sm md:text-base text-white tracking-wider flex items-center gap-2">
+                        HASSAN ALI CHAT BOT <span id="active-persona-badge" class="text-[10px] bg-cyan-500/20 text-cyan-300 px-2 py-0.5 rounded-full border border-cyan-500/30 font-normal">Cyberpunk</span>
+                    </h2>
+                    <p id="chat-status-sub" class="text-xs text-gray-400">Powered by Team VORTEX. Type, speak, or translate any message.</p>
+                </div>
+            </div>
+
+            <!-- Top Actions -->
+            <div class="flex items-center gap-2">
+                <button onclick="novaApp.stopAudioSpeech()" title="Stop Voice Output" class="p-2 rounded-xl glass-card text-pink-400 hover:bg-pink-500/20 border border-pink-500/30 text-xs transition">
+                    <i class="fa-solid fa-volume-xmark"></i>
+                </button>
+                <button onclick="novaApp.clearChat()" title="Reset Session" class="p-2 rounded-xl glass-card text-gray-400 hover:text-white border border-white/10 text-xs transition">
+                    <i class="fa-solid fa-rotate-left"></i>
+                </button>
+            </div>
+        </header>
+
+        <!-- CHAT MESSAGES DISPLAY BOX -->
+        <div id="chat-box" class="flex-grow overflow-y-auto p-4 md:p-6 space-y-4">
+            
+            <!-- Welcome / Starter Prompt Card -->
+            <div id="welcome-card" class="max-w-2xl mx-auto glass-panel p-6 rounded-2xl border border-cyan-500/30 box-glow-cyan text-center my-6">
+                <div class="w-16 h-16 rounded-2xl bg-gradient-to-tr from-cyan-500 to-pink-500 flex items-center justify-center text-white font-orbitron font-black text-3xl mx-auto mb-4 shadow-lg shadow-cyan-500/50">
+                    <i class="fa-solid fa-robot"></i>
+                </div>
+                <h3 class="font-orbitron font-black text-xl text-transparent bg-clip-text bg-gradient-to-r from-cyan-400 to-pink-400 mb-1">
+                    HASSAN ALI CHAT BOT
+                </h3>
+                <p class="text-xs text-cyan-400 font-orbitron tracking-widest mb-4">POWERED BY TEAM VORTEX</p>
+                <p class="text-xs text-gray-300 max-w-md mx-auto mb-6 leading-relaxed">
+                    Ask any question in any language! Features instant AI translation (Urdu, Hindi, Arabic, French, Chinese, and more), voice speech-to-text, and code explanations.
+                </p>
+
+                <!-- Suggested Quick Prompts Grid -->
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 text-left">
+                    <button onclick="novaApp.useSuggestedPrompt('Explain Quantum Computing in simple terms')" class="p-3 rounded-xl bg-black/40 hover:bg-cyan-500/20 border border-white/10 hover:border-cyan-500/40 text-xs text-gray-300 hover:text-cyan-300 transition">
+                        <i class="fa-solid fa-atom text-cyan-400 mr-2"></i> "Explain Quantum Computing"
+                    </button>
+                    <button onclick="novaApp.useSuggestedPrompt('Urdu me mujhe ek motivational quote batao')" class="p-3 rounded-xl bg-black/40 hover:bg-pink-500/20 border border-white/10 hover:border-pink-500/40 text-xs text-gray-300 hover:text-pink-300 transition">
+                        <i class="fa-solid fa-language text-pink-400 mr-2"></i> "Urdu me motivational quote"
+                    </button>
+                    <button onclick="novaApp.useSuggestedPrompt('Write a Python function to solve Binary Search')" class="p-3 rounded-xl bg-black/40 hover:bg-cyan-500/20 border border-white/10 hover:border-cyan-500/40 text-xs text-gray-300 hover:text-cyan-300 transition">
+                        <i class="fa-solid fa-code text-cyan-400 mr-2"></i> "Python Binary Search code"
+                    </button>
+                    <button onclick="novaApp.useSuggestedPrompt('Give me 3 futuristic website project ideas')" class="p-3 rounded-xl bg-black/40 hover:bg-purple-500/20 border border-white/10 hover:border-purple-500/40 text-xs text-gray-300 hover:text-purple-300 transition">
+                        <i class="fa-solid fa-lightbulb text-purple-400 mr-2"></i> "3 Futuristic Web Ideas"
+                    </button>
+                </div>
+            </div>
+
+        </div>
+
+        <!-- TYPING INDICATOR -->
+        <div id="typing-indicator" class="hidden px-6 py-2 flex items-center gap-3 shrink-0">
+            <div class="w-8 h-8 rounded-xl bg-purple-600/30 border border-purple-500/40 flex items-center justify-center text-purple-400 text-xs">
+                <i class="fa-solid fa-robot animate-spin"></i>
+            </div>
+            <div class="glass-card px-4 py-2.5 rounded-2xl flex items-center gap-1.5 text-xs text-cyan-400 font-orbitron">
+                <span>HASSAN ALI CHAT BOT IS THINKING</span>
+                <span class="w-1.5 h-1.5 rounded-full bg-cyan-400 dot1"></span>
+                <span class="w-1.5 h-1.5 rounded-full bg-cyan-400 dot2"></span>
+                <span class="w-1.5 h-1.5 rounded-full bg-cyan-400 dot3"></span>
+            </div>
+        </div>
+
+        <!-- INPUT CONTROL BAR -->
+        <footer class="p-3 md:p-4 glass-panel border-t border-cyan-500/20 shrink-0">
+            <div class="max-w-4xl mx-auto flex items-end gap-2 relative">
+                
+                <!-- Speech Input Mic Button -->
+                <div class="relative">
+                    <div id="mic-wave" class="mic-wave hidden"></div>
+                    <button id="mic-btn" onclick="novaApp.toggleVoiceInput()" title="Voice Input (Speech-to-Text)" class="relative z-10 w-11 h-11 rounded-xl bg-slate-900 border border-pink-500/40 hover:bg-pink-500/20 text-pink-400 flex items-center justify-center transition shrink-0">
+                        <i id="mic-icon" class="fa-solid fa-microphone text-lg"></i>
+                    </button>
+                </div>
+
+                <!-- Textarea Message Input Box -->
+                <div class="flex-grow glass-card rounded-xl border border-cyan-500/30 flex items-center px-3 py-1 focus-within:border-cyan-400 transition">
+                    <textarea id="user-input" rows="1" placeholder="Type a prompt or tap mic to speak..." class="w-full bg-transparent text-sm text-cyan-100 placeholder-slate-500 focus:outline-none resize-none py-2 max-h-32" onkeydown="novaApp.handleKeyDown(event)"></textarea>
+                </div>
+
+                <!-- Send Message Button -->
+                <button onclick="novaApp.sendMessage()" id="send-btn" class="w-11 h-11 rounded-xl bg-gradient-to-tr from-cyan-500 to-indigo-600 hover:from-cyan-400 hover:to-indigo-500 text-white font-bold flex items-center justify-center shadow-lg shadow-cyan-500/30 active:scale-95 transition shrink-0">
+                    <i class="fa-solid fa-paper-plane text-base"></i>
+                </button>
+
+            </div>
+            <div class="text-[10px] text-gray-500 text-center mt-2 font-orbitron">
+                HASSAN ALI CHAT BOT &bull; POWERED BY TEAM VORTEX &bull; MULTI-LANGUAGE TRANSLATION ENABLED
+            </div>
+        </footer>
+
+    </main>
+
+    <!-- MAIN JAVASCRIPT LOGIC -->
+    <script>
+        class NovaAIChatbot {
+            constructor() {
+                this.apiKey = localStorage.getItem('nova_api_key') || '';
+                this.currentPersona = 'cyberpunk';
+                this.ttsEnabled = false;
+                this.isListening = false;
+                this.chatHistory = [];
+                this.messagesStore = {}; // Stores raw message text by ID for translation
+                this.synth = window.speechSynthesis;
+
+                // Supported Languages for Translation
+                this.supportedLanguages = [
+                    { code: 'Urdu', label: 'Urdu (اردو)' },
+                    { code: 'Hindi', label: 'Hindi (हिंदी)' },
+                    { code: 'English', label: 'English' },
+                    { code: 'Arabic', label: 'Arabic (العربية)' },
+                    { code: 'Spanish', label: 'Spanish (Español)' },
+                    { code: 'French', label: 'French (Français)' },
+                    { code: 'German', label: 'German (Deutsch)' },
+                    { code: 'Chinese', label: 'Chinese (中文)' },
+                    { code: 'Japanese', label: 'Japanese (日本語)' },
+                    { code: 'Russian', label: 'Russian (Русский)' },
+                    { code: 'Turkish', label: 'Turkish (Türkçe)' },
+                    { code: 'Italian', label: 'Italian (Italiano)' },
+                    { code: 'Portuguese', label: 'Portuguese' },
+                    { code: 'Korean', label: 'Korean (한국어)' }
+                ];
+
+                // System Personas Configuration
+                this.personas = {
+                    cyberpunk: {
+                        name: "Cyberpunk Assistant",
+                        badge: "Cyberpunk",
+                        desc: "Tech-savvy, neon-futuristic AI assistant created by Team VORTEX.",
+                        systemInstruction: "You are HASSAN ALI CHAT BOT created by Team VORTEX. Respond with high intelligence, tech-forward terminology, and a sleek cyberpunk persona. Keep formatting clean with Markdown."
+                    },
+                    bilingual: {
+                        name: "Urdu / Hindi Companion",
+                        badge: "Hinglish/Urdu",
+                        desc: "Friendly conversationalist replying in natural Urdu, Hindi, or Hinglish.",
+                        systemInstruction: "You are HASSAN ALI CHAT BOT created by Team VORTEX, a warm bilingual AI companion fluent in Urdu, Hindi, and English (Roman Urdu/Hinglish). Respond politely and naturally."
+                    },
+                    coder: {
+                        name: "Senior Coding Expert",
+                        badge: "Code Expert",
+                        desc: "Software architect providing clean code, debugging, and algorithms.",
+                        systemInstruction: "You are HASSAN ALI CHAT BOT created by Team VORTEX, an expert Principal Software Engineer. Provide concise, clean, bug-free code snippets with step-by-step technical explanations in Markdown syntax highlighted blocks."
+                    },
+                    tutor: {
+                        name: "Friendly Tutor",
+                        badge: "Tutor",
+                        desc: "Patient educator breaking down complex subjects into simple terms.",
+                        systemInstruction: "You are HASSAN ALI CHAT BOT created by Team VORTEX, a patient and friendly teacher. Explain complex topics using simple analogies, bullet points, and easy-to-understand language."
+                    }
+                };
+
+                // Web Speech STT Setup
+                const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
+                if (SpeechRecognition) {
+                    this.recognition = new SpeechRecognition();
+                    this.recognition.continuous = false;
+                    this.recognition.interimResults = false;
+                    this.bindSpeechEvents();
+                } else {
+                    this.recognition = null;
+                }
+
+                this.initUI();
+            }
+
+            initUI() {
+                if (this.apiKey) {
+                    document.getElementById('api-key-input').value = this.apiKey;
+                }
+                this.changePersona();
+            }
+
+            toggleSidebar() {
+                const sidebar = document.getElementById('sidebar');
+                sidebar.classList.toggle('-translate-x-full');
+            }
+
+            changePersona() {
+                const select = document.getElementById('persona-select');
+                this.currentPersona = select.value;
+                const persona = this.personas[this.currentPersona];
+
+                document.getElementById('persona-desc').innerText = persona.desc;
+                document.getElementById('active-persona-badge').innerText = persona.badge;
+            }
+
+            toggleTTS() {
+                this.ttsEnabled = document.getElementById('tts-toggle').checked;
+                if (!this.ttsEnabled && this.synth) {
+                    this.synth.cancel();
+                }
+            }
+
+            saveApiKey() {
+                const key = document.getElementById('api-key-input').value.trim();
+                this.apiKey = key;
+                localStorage.setItem('nova_api_key', key);
+                alert("API Key saved successfully!");
+            }
+
+            handleKeyDown(event) {
+                if (event.key === 'Enter' && !event.shiftKey) {
+                    event.preventDefault();
+                    this.sendMessage();
+                }
+            }
+
+            useSuggestedPrompt(promptText) {
+                document.getElementById('user-input').value = promptText;
+                this.sendMessage();
+            }
+
+            /* =========================================================================
+               SPEECH TO TEXT (STT) RECOGNITION
+               ========================================================================= */
+            toggleVoiceInput() {
+                if (!this.recognition) {
+                    alert("Speech recognition is not supported in your browser. Use Google Chrome or Edge.");
+                    return;
+                }
+
+                if (this.isListening) {
+                    this.stopVoiceInput();
+                } else {
+                    this.startVoiceInput();
+                }
+            }
+
+            startVoiceInput() {
+                try {
+                    const lang = document.getElementById('voice-lang-select').value;
+                    this.recognition.lang = lang;
+                    this.recognition.start();
+                    this.isListening = true;
+
+                    document.getElementById('mic-wave').classList.remove('hidden');
+                    document.getElementById('mic-icon').className = "fa-solid fa-microphone text-lg text-cyan-400 animate-bounce";
+                    document.getElementById('chat-status-sub').innerText = "Listening to your voice...";
+                } catch(e) {
+                    console.error("Speech start error", e);
+                }
+            }
+
+            stopVoiceInput() {
+                if (this.recognition) {
+                    this.recognition.stop();
+                }
+                this.isListening = false;
+                document.getElementById('mic-wave').classList.add('hidden');
+                document.getElementById('mic-icon').className = "fa-solid fa-microphone text-lg text-pink-400";
+                document.getElementById('chat-status-sub').innerText = "Powered by Team VORTEX. Type, speak, or translate any message.";
+            }
+
+            bindSpeechEvents() {
+                this.recognition.onresult = (event) => {
+                    const transcript = event.results[0][0].transcript;
+                    document.getElementById('user-input').value = transcript;
+                    this.stopVoiceInput();
+                    this.sendMessage();
+                };
+
+                this.recognition.onerror = (event) => {
+                    console.error("STT Error:", event.error);
+                    this.stopVoiceInput();
+                };
+
+                this.recognition.onend = () => {
+                    this.stopVoiceInput();
+                };
+            }
+
+            /* =========================================================================
+               SEND MESSAGE & GEMINI API CALL
+               ========================================================================= */
+            async sendMessage() {
+                const inputEl = document.getElementById('user-input');
+                const text = inputEl.value.trim();
+
+                if (!text) return;
+
+                // Remove welcome card on first message
+                const welcomeCard = document.getElementById('welcome-card');
+                if (welcomeCard) welcomeCard.remove();
+
+                // Append User Message UI
+                this.appendMessage('user', text);
+                inputEl.value = "";
+                inputEl.style.height = 'auto';
+
+                // Push to internal payload history
+                this.chatHistory.push({ role: 'user', parts: [{ text: text }] });
+
+                // Show typing indicator
+                document.getElementById('typing-indicator').classList.remove('hidden');
+                this.scrollToBottom();
+
+                // API Request Construction
+                try {
+                    const personaConfig = this.personas[this.currentPersona];
+                    const apiKey = this.apiKey || "";
+                    const apiUrl = `https://generativelanguage.googleapis.com/v1beta/models/gemini-3-flash-preview:generateContent?key=${apiKey}`;
+
+                    const payload = {
+                        contents: this.chatHistory,
+                        systemInstruction: {
+                            parts: [{ text: personaConfig.systemInstruction }]
+                        }
+                    };
+
+                    const response = await fetch(apiUrl, {
+                        method: 'POST',
+                        headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify(payload)
+                    });
+
+                    if (!response.ok) {
+                        throw new Error(`API Error ${response.status}: ${response.statusText}`);
+                    }
+
+                    const result = await response.json();
+                    const aiReply = result.candidates?.[0]?.content?.parts?.[0]?.text || "Unable to get response from HASSAN ALI CHAT BOT.";
+
+                    // Push model turn to chat history
+                    this.chatHistory.push({ role: 'model', parts: [{ text: aiReply }] });
+
+                    // Append AI Message UI with translation dropdown
+                    this.appendMessage('ai', aiReply);
+
+                    // Optional TTS Speech output
+                    if (this.ttsEnabled) {
+                        this.speakText(aiReply);
+                    }
+
+                } catch (error) {
+                    console.error("Gemini Error:", error);
+                    this.appendMessage('ai', `⚠️ **Connection Error**: ${error.message}. Please check your internet connection or verify your API key in the sidebar.`);
+                } finally {
+                    document.getElementById('typing-indicator').classList.add('hidden');
+                    this.scrollToBottom();
+                }
+            }
+
+            /* =========================================================================
+               REAL-TIME TRANSLATION FEATURE (GEMINI POWERED)
+               ========================================================================= */
+            async translateMessage(msgId) {
+                const targetLangSelect = document.getElementById(`trans-select-${msgId}`);
+                const targetLang = targetLangSelect.value;
+                const originalText = this.messagesStore[msgId];
+                const translationContainer = document.getElementById(`trans-result-${msgId}`);
+
+                if (!originalText || !targetLang) return;
+
+                translationContainer.classList.remove('hidden');
+                translationContainer.innerHTML = `<span class="text-xs text-cyan-400 font-orbitron animate-pulse"><i class="fa-solid fa-spinner fa-spin mr-1"></i> Translating to ${targetLang}...</span>`;
+
+                try {
+                    const apiKey = this.apiKey || "";
+                    const apiUrl = `https://generativelanguage.googleapis.com/v1beta/models/gemini-3-flash-preview:generateContent?key=${apiKey}`;
+
+                    const translationPrompt = `Translate the following text accurately into ${targetLang}. Maintain formatting and code blocks unchanged:\n\n${originalText}`;
+
+                    const payload = {
+                        contents: [{ role: 'user', parts: [{ text: translationPrompt }] }]
+                    };
+
+                    const response = await fetch(apiUrl, {
+                        method: 'POST',
+                        headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify(payload)
+                    });
+
+                    if (!response.ok) {
+                        throw new Error("Translation request failed");
+                    }
+
+                    const result = await response.json();
+                    const translatedText = result.candidates?.[0]?.content?.parts?.[0]?.text || "Translation failed.";
+
+                    translationContainer.innerHTML = `
+                        <div class="mt-2 pt-2 border-t border-cyan-500/20 text-xs">
+                            <div class="text-[10px] font-orbitron text-pink-400 mb-1 flex items-center justify-between">
+                                <span><i class="fa-solid fa-language mr-1"></i> TRANSLATION (${targetLang.toUpperCase()})</span>
+                                <button onclick="novaApp.speakText(\`${translatedText.replace(/`/g, "'")}\`)" class="text-cyan-400 hover:text-white">
+                                    <i class="fa-solid fa-volume-high"></i>
+                                </button>
+                            </div>
+                            <div class="text-cyan-100 leading-relaxed">${marked.parse(translatedText)}</div>
+                        </div>
+                    `;
+
+                } catch (error) {
+                    console.error("Translation Error:", error);
+                    translationContainer.innerHTML = `<span class="text-xs text-pink-400"><i class="fa-solid fa-triangle-exclamation mr-1"></i> Translation error. Please try again.</span>`;
+                }
+            }
+
+            /* =========================================================================
+               UI MESSAGE RENDERING & MARKDOWN
+               ========================================================================= */
+            appendMessage(role, text) {
+                const chatBox = document.getElementById('chat-box');
+                const msgId = 'msg-' + Date.now();
+                this.messagesStore[msgId] = text;
+
+                const isUser = role === 'user';
+                const avatarIcon = isUser ? 'fa-user' : 'fa-robot';
+                const avatarBg = isUser ? 'from-pink-500 to-purple-600' : 'from-cyan-500 to-indigo-600';
+                const msgAlignment = isUser ? 'justify-end' : 'justify-start';
+                const bubbleStyle = isUser 
+                    ? 'bg-gradient-to-r from-pink-900/40 to-purple-900/40 border-pink-500/30 text-white rounded-br-none' 
+                    : 'glass-panel border-cyan-500/30 text-cyan-50 rounded-bl-none box-glow-cyan';
+
+                // Language options HTML string
+                const langOptions = this.supportedLanguages.map(l => `<option value="${l.code}">${l.label}</option>`).join('');
+
+                const msgHTML = `
+                    <div class="flex gap-3 ${msgAlignment} mb-4">
+                        ${!isUser ? `
+                            <div class="w-8 h-8 rounded-xl bg-gradient-to-tr ${avatarBg} flex items-center justify-center text-white text-xs shrink-0 shadow-lg">
+                                <i class="fa-solid ${avatarIcon}"></i>
+                            </div>
+                        ` : ''}
+
+                        <div class="max-w-[85%] md:max-w-[75%] space-y-1">
+                            <div class="p-4 rounded-2xl border ${bubbleStyle} text-xs md:text-sm shadow-xl">
+                                <div id="${msgId}" class="markdown-body"></div>
+                                <div id="trans-result-${msgId}" class="hidden"></div>
+                            </div>
+                            
+                            <div class="flex items-center gap-2 text-[10px] text-gray-500 px-1 ${isUser ? 'justify-end' : 'justify-between'}">
+                                <span>${new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}</span>
+                                
+                                ${!isUser ? `
+                                    <div class="flex items-center gap-2">
+                                        <!-- Translate Dropdown Button -->
+                                        <div class="flex items-center gap-1 bg-black/40 border border-cyan-500/30 rounded-lg px-2 py-0.5">
+                                            <i class="fa-solid fa-language text-cyan-400"></i>
+                                            <select id="trans-select-${msgId}" onchange="novaApp.translateMessage('${msgId}')" class="bg-transparent text-[10px] text-cyan-300 focus:outline-none cursor-pointer">
+                                                <option value="" disabled selected>Translate...</option>
+                                                ${langOptions}
+                                            </select>
+                                        </div>
+
+                                        <button onclick="novaApp.copyMessageText('${msgId}')" title="Copy text" class="hover:text-cyan-400 text-xs">
+                                            <i class="fa-solid fa-copy"></i>
+                                        </button>
+                                        <button onclick="novaApp.speakMessageText('${msgId}')" title="Read out loud" class="hover:text-pink-400 text-xs">
+                                            <i class="fa-solid fa-volume-high"></i>
+                                        </button>
+                                    </div>
+                                ` : ''}
+                            </div>
+                        </div>
+
+                        ${isUser ? `
+                            <div class="w-8 h-8 rounded-xl bg-gradient-to-tr ${avatarBg} flex items-center justify-center text-white text-xs shrink-0 shadow-lg">
+                                <i class="fa-solid ${avatarIcon}"></i>
+                            </div>
+                        ` : ''}
+                    </div>
+                `;
+
+                chatBox.insertAdjacentHTML('beforeend', msgHTML);
+
+                const contentEl = document.getElementById(msgId);
+                contentEl.innerHTML = marked.parse(text);
+
+                // Highlight code blocks
+                contentEl.querySelectorAll('pre code').forEach((block) => {
+                    hljs.highlightElement(block);
+                });
+
+                this.scrollToBottom();
+            }
+
+            scrollToBottom() {
+                const chatBox = document.getElementById('chat-box');
+                chatBox.scrollTop = chatBox.scrollHeight;
+            }
+
+            /* =========================================================================
+               TEXT TO SPEECH (TTS) & UTILITIES
+               ========================================================================= */
+            speakText(text) {
+                if (!this.synth) return;
+                this.synth.cancel();
+
+                // Clean markdown tags for natural voice reading
+                const cleanText = text
+                    .replace(/[*#`_\-\[\]]/g, '')
+                    .replace(/```[\s\S]*?```/g, 'Code block omitted.');
+
+                const utterance = new SpeechSynthesisUtterance(cleanText.slice(0, 300));
+                utterance.lang = document.getElementById('voice-lang-select').value;
+                utterance.rate = 1.0;
+
+                this.synth.speak(utterance);
+            }
+
+            speakMessageText(elementId) {
+                const el = document.getElementById(elementId);
+                if (el) {
+                    this.speakText(el.innerText);
+                }
+            }
+
+            stopAudioSpeech() {
+                if (this.synth) {
+                    this.synth.cancel();
+                }
+            }
+
+            copyMessageText(elementId) {
+                const text = this.messagesStore[elementId];
+                if (text) {
+                    navigator.clipboard.writeText(text).then(() => {
+                        alert("Message copied to clipboard!");
+                    });
+                }
+            }
+
+            clearChat() {
+                this.chatHistory = [];
+                this.messagesStore = {};
+                document.getElementById('chat-box').innerHTML = `
+                    <div id="welcome-card" class="max-w-2xl mx-auto glass-panel p-6 rounded-2xl border border-cyan-500/30 box-glow-cyan text-center my-6">
+                        <div class="w-16 h-16 rounded-2xl bg-gradient-to-tr from-cyan-500 to-pink-500 flex items-center justify-center text-white font-orbitron font-black text-3xl mx-auto mb-4 shadow-lg shadow-cyan-500/50">
+                            <i class="fa-solid fa-robot"></i>
+                        </div>
+                        <h3 class="font-orbitron font-black text-xl text-transparent bg-clip-text bg-gradient-to-r from-cyan-400 to-pink-400 mb-1">
+                            HASSAN ALI CHAT BOT
+                        </h3>
+                        <p class="text-xs text-cyan-400 font-orbitron tracking-widest mb-4">POWERED BY TEAM VORTEX</p>
+                        <p class="text-xs text-gray-300 max-w-md mx-auto mb-4">
+                            Your session has been reset. Start asking new questions or translate any query!
+                        </p>
+                    </div>
+                `;
+                this.stopAudioSpeech();
+            }
+
+            exportChat(format) {
+                if (this.chatHistory.length === 0) {
+                    alert("No chat history available to export.");
+                    return;
+                }
+
+                let content = "";
+                let filename = `hassan_ali_chatbot_${Date.now()}.${format}`;
+                let mimeType = "text/plain";
+
+                if (format === 'json') {
+                    content = JSON.stringify(this.chatHistory, null, 2);
+                    mimeType = "application/json";
+                } else {
+                    this.chatHistory.forEach(item => {
+                        content += `[${item.role.toUpperCase()}]: ${item.parts[0].text}\n\n`;
+                    });
+                }
+
+                const blob = new Blob([content], { type: mimeType });
+                const url = URL.createObjectURL(blob);
+                const a = document.createElement('a');
+                a.href = url;
+                a.download = filename;
+                a.click();
+                URL.revokeObjectURL(url);
+            }
+        }
+
+        // Initialize Chatbot Instance
+        let novaApp;
+        window.addEventListener('load', () => {
+            novaApp = new NovaAIChatbot();
+        });
+    </script>
+</body>
+</html>

@@ -1,0 +1,504 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Voice Calculator - Awaz Se Calculate Karein</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Font Awesome Icons -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <!-- Google Fonts -->
+    <link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@400;600;800;900&family=Rajdhani:wght@500;700&display=swap" rel="stylesheet">
+
+    <style>
+        * {
+            user-select: none;
+            -webkit-user-select: none;
+        }
+        body {
+            font-family: 'Rajdhani', sans-serif;
+            background: #090a0f;
+            color: #ffffff;
+            min-height: 100vh;
+        }
+        .font-orbitron {
+            font-family: 'Orbitron', sans-serif;
+        }
+        /* Neon Glows */
+        .glow-cyan {
+            text-shadow: 0 0 10px rgba(6, 182, 212, 0.8), 0 0 20px rgba(6, 182, 212, 0.4);
+        }
+        .box-glow-cyan {
+            box-shadow: 0 0 20px rgba(6, 182, 212, 0.3), inset 0 0 15px rgba(6, 182, 212, 0.1);
+        }
+        .box-glow-pink {
+            box-shadow: 0 0 25px rgba(236, 72, 153, 0.5), inset 0 0 20px rgba(236, 72, 153, 0.2);
+        }
+        /* Glassmorphism Panel */
+        .glass-panel {
+            background: rgba(18, 20, 32, 0.7);
+            backdrop-filter: blur(16px);
+            border: 1px solid rgba(255, 255, 255, 0.1);
+        }
+        /* Mic Pulse Animations */
+        @keyframes pulse-ring {
+            0% { transform: scale(0.95); opacity: 0.8; }
+            50% { transform: scale(1.25); opacity: 0.3; }
+            100% { transform: scale(1.5); opacity: 0; }
+        }
+        .mic-wave {
+            position: absolute;
+            width: 100%;
+            height: 100%;
+            border-radius: 50%;
+            background: rgba(236, 72, 153, 0.5);
+            animation: pulse-ring 1.8s cubic-bezier(0.215, 0.61, 0.355, 1) infinite;
+        }
+        /* Custom Scrollbar for History */
+        ::-webkit-scrollbar {
+            width: 6px;
+        }
+        ::-webkit-scrollbar-track {
+            background: rgba(0, 0, 0, 0.2);
+        }
+        ::-webkit-scrollbar-thumb {
+            background: rgba(6, 182, 212, 0.4);
+            border-radius: 3px;
+        }
+    </style>
+</head>
+<body class="flex flex-col items-center justify-between min-h-screen p-4 md:p-6 overflow-x-hidden relative">
+
+    <!-- Ambient Glowing Background Circles -->
+    <div class="fixed top-[-10%] left-[-10%] w-96 h-96 bg-cyan-500/20 rounded-full blur-3xl pointer-events-none"></div>
+    <div class="fixed bottom-[-10%] right-[-10%] w-96 h-96 bg-pink-500/20 rounded-full blur-3xl pointer-events-none"></div>
+
+    <!-- Top Header -->
+    <header class="w-full max-w-4xl glass-panel rounded-2xl p-4 mb-6 flex justify-between items-center border border-cyan-500/30 box-glow-cyan z-10">
+        <div class="flex items-center gap-3">
+            <div class="w-12 h-12 rounded-xl bg-gradient-to-br from-cyan-500 to-pink-500 flex items-center justify-center text-white font-orbitron font-extrabold text-2xl shadow-lg shadow-cyan-500/50">
+                <i class="fa-solid fa-microphone"></i>
+            </div>
+            <div>
+                <h1 class="font-orbitron font-black text-xl md:text-2xl tracking-wider text-transparent bg-clip-text bg-gradient-to-r from-cyan-400 via-pink-400 to-purple-400 glow-cyan">
+                    VOICE CALCULATOR
+                </h1>
+                <p class="text-xs text-cyan-400/80 tracking-wider">Awaz Se Hisab Karein (Urdu/Hindi & English)</p>
+            </div>
+        </div>
+
+        <!-- Controls (Speech Language & Voice Response Toggle) -->
+        <div class="flex items-center gap-3">
+            <!-- Language Selector -->
+            <select id="lang-select" class="bg-black/60 text-cyan-400 text-xs md:text-sm font-semibold px-3 py-2 rounded-xl border border-cyan-500/40 focus:outline-none focus:border-cyan-400 cursor-pointer">
+                <option value="ur-PK">Urdu (Pakistan)</option>
+                <option value="hi-IN" selected>Hindi (India)</option>
+                <option value="en-US">English (US)</option>
+            </select>
+
+            <!-- Voice TTS Mute Toggle -->
+            <button id="tts-toggle-btn" onclick="calculatorApp.toggleTTS()" class="px-3 py-2 rounded-xl glass-panel hover:bg-cyan-500/20 text-cyan-400 border border-cyan-500/40 transition flex items-center gap-2 text-xs md:text-sm font-orbitron">
+                <i id="tts-icon" class="fa-solid fa-volume-high text-pink-400"></i>
+                <span class="hidden sm:inline">VOICE ANS</span>
+            </button>
+        </div>
+    </header>
+
+    <!-- Main Content Container -->
+    <main class="w-full max-w-4xl grid grid-cols-1 lg:grid-cols-12 gap-6 z-10 flex-grow">
+        
+        <!-- Left Column: Voice Input & Calculator Display -->
+        <div class="lg:col-span-7 flex flex-col gap-6">
+
+            <!-- Display Screen -->
+            <div class="glass-panel rounded-2xl p-6 border border-cyan-500/40 box-glow-cyan flex flex-col justify-between min-h-[160px]">
+                <div class="flex justify-between items-center text-xs text-gray-400 font-orbitron mb-2">
+                    <span id="status-tag" class="flex items-center gap-2 text-cyan-400">
+                        <span class="w-2 h-2 rounded-full bg-cyan-400 animate-ping"></span> READY TO LISTEN
+                    </span>
+                    <button onclick="calculatorApp.clearAll()" class="hover:text-pink-400 transition">
+                        <i class="fa-solid fa-rotate-left mr-1"></i> CLEAR (C)
+                    </button>
+                </div>
+
+                <!-- Recognized Speech Transcript Display -->
+                <div id="transcript-display" class="text-sm md:text-base text-gray-400 min-h-[24px] italic overflow-hidden text-ellipsis whitespace-nowrap">
+                    "Say something like '50 plus 20' or '100 divided by 5'..."
+                </div>
+
+                <!-- Math Equation & Final Answer -->
+                <div class="text-right mt-2 overflow-x-auto">
+                    <div id="equation-display" class="text-gray-400 text-sm md:text-base min-h-[20px] font-orbitron"></div>
+                    <div id="result-display" class="text-4xl md:text-5xl font-orbitron font-black text-white glow-cyan tracking-wider">0</div>
+                </div>
+            </div>
+
+            <!-- Voice Microphone Activator & Keypad Toggle -->
+            <div class="glass-panel rounded-2xl p-6 border border-pink-500/30 flex flex-col items-center justify-center relative overflow-hidden">
+                
+                <!-- Big Animated Mic Button -->
+                <div class="relative flex items-center justify-center my-4">
+                    <div id="mic-wave-element" class="mic-wave hidden"></div>
+                    <button id="mic-btn" onclick="calculatorApp.toggleListening()" class="relative z-10 w-24 h-24 rounded-full bg-gradient-to-tr from-pink-500 via-purple-600 to-cyan-500 p-1 flex items-center justify-center box-glow-pink transform active:scale-95 transition-all duration-300">
+                        <div class="w-full h-full rounded-full bg-black/80 flex flex-col items-center justify-center text-white">
+                            <i id="mic-icon" class="fa-solid fa-microphone text-3xl text-pink-400 transition"></i>
+                            <span id="mic-label" class="text-[10px] font-orbitron mt-1 text-cyan-400 tracking-wider">TAP TO SPEAK</span>
+                        </div>
+                    </button>
+                </div>
+
+                <p class="text-xs text-gray-400 text-center max-w-xs mt-2">
+                    <i class="fa-solid fa-language text-cyan-400 mr-1"></i> Supports Hindi/Urdu keywords like <b class="text-pink-400">Jamah (+), Manfi (-), Zarb (*), Taqseem (/)</b>
+                </p>
+            </div>
+
+            <!-- On-Screen Manual Keypad Grid -->
+            <div class="glass-panel rounded-2xl p-5 border border-white/10 grid grid-cols-4 gap-3">
+                <button onclick="calculatorApp.appendChar('C')" class="p-3 rounded-xl bg-pink-500/20 text-pink-400 font-orbitron font-bold border border-pink-500/40 hover:bg-pink-500/40 transition">C</button>
+                <button onclick="calculatorApp.appendChar('(')" class="p-3 rounded-xl bg-black/40 text-cyan-400 font-orbitron font-bold border border-white/10 hover:bg-white/10 transition">(</button>
+                <button onclick="calculatorApp.appendChar(')')" class="p-3 rounded-xl bg-black/40 text-cyan-400 font-orbitron font-bold border border-white/10 hover:bg-white/10 transition">)</button>
+                <button onclick="calculatorApp.appendChar('/')" class="p-3 rounded-xl bg-cyan-500/20 text-cyan-400 font-orbitron font-bold border border-cyan-500/40 hover:bg-cyan-500/40 transition">÷</button>
+
+                <button onclick="calculatorApp.appendChar('7')" class="p-3 rounded-xl bg-black/40 text-white font-orbitron text-lg font-bold border border-white/10 hover:bg-white/10 transition">7</button>
+                <button onclick="calculatorApp.appendChar('8')" class="p-3 rounded-xl bg-black/40 text-white font-orbitron text-lg font-bold border border-white/10 hover:bg-white/10 transition">8</button>
+                <button onclick="calculatorApp.appendChar('9')" class="p-3 rounded-xl bg-black/40 text-white font-orbitron text-lg font-bold border border-white/10 hover:bg-white/10 transition">9</button>
+                <button onclick="calculatorApp.appendChar('*')" class="p-3 rounded-xl bg-cyan-500/20 text-cyan-400 font-orbitron font-bold border border-cyan-500/40 hover:bg-cyan-500/40 transition">×</button>
+
+                <button onclick="calculatorApp.appendChar('4')" class="p-3 rounded-xl bg-black/40 text-white font-orbitron text-lg font-bold border border-white/10 hover:bg-white/10 transition">4</button>
+                <button onclick="calculatorApp.appendChar('5')" class="p-3 rounded-xl bg-black/40 text-white font-orbitron text-lg font-bold border border-white/10 hover:bg-white/10 transition">5</button>
+                <button onclick="calculatorApp.appendChar('6')" class="p-3 rounded-xl bg-black/40 text-white font-orbitron text-lg font-bold border border-white/10 hover:bg-white/10 transition">6</button>
+                <button onclick="calculatorApp.appendChar('-')" class="p-3 rounded-xl bg-cyan-500/20 text-cyan-400 font-orbitron font-bold border border-cyan-500/40 hover:bg-cyan-500/40 transition">-</button>
+
+                <button onclick="calculatorApp.appendChar('1')" class="p-3 rounded-xl bg-black/40 text-white font-orbitron text-lg font-bold border border-white/10 hover:bg-white/10 transition">1</button>
+                <button onclick="calculatorApp.appendChar('2')" class="p-3 rounded-xl bg-black/40 text-white font-orbitron text-lg font-bold border border-white/10 hover:bg-white/10 transition">2</button>
+                <button onclick="calculatorApp.appendChar('3')" class="p-3 rounded-xl bg-black/40 text-white font-orbitron text-lg font-bold border border-white/10 hover:bg-white/10 transition">3</button>
+                <button onclick="calculatorApp.appendChar('+')" class="p-3 rounded-xl bg-cyan-500/20 text-cyan-400 font-orbitron font-bold border border-cyan-500/40 hover:bg-cyan-500/40 transition">+</button>
+
+                <button onclick="calculatorApp.appendChar('0')" class="col-span-2 p-3 rounded-xl bg-black/40 text-white font-orbitron text-lg font-bold border border-white/10 hover:bg-white/10 transition">0</button>
+                <button onclick="calculatorApp.appendChar('.')" class="p-3 rounded-xl bg-black/40 text-white font-orbitron text-lg font-bold border border-white/10 hover:bg-white/10 transition">.</button>
+                <button onclick="calculatorApp.calculateManual()" class="p-3 rounded-xl bg-gradient-to-r from-pink-500 to-cyan-500 text-white font-orbitron font-extrabold text-xl shadow-lg shadow-pink-500/30 active:scale-95 transition">=</button>
+            </div>
+
+        </div>
+
+        <!-- Right Column: Calculation History Log & Voice Help -->
+        <div class="lg:col-span-5 flex flex-col gap-6">
+
+            <!-- Speech Command Guide Box -->
+            <div class="glass-panel rounded-2xl p-5 border border-cyan-500/30">
+                <h3 class="font-orbitron font-bold text-sm text-cyan-400 mb-3 flex items-center gap-2">
+                    <i class="fa-solid fa-circle-question"></i> VOICE COMMAND EXAMPLES
+                </h3>
+                <ul class="text-xs text-gray-300 space-y-2">
+                    <li class="bg-black/30 p-2 rounded-lg border border-white/5 flex justify-between">
+                        <span>English:</span> <b class="text-pink-400">"50 plus 25"</b>
+                    </li>
+                    <li class="bg-black/30 p-2 rounded-lg border border-white/5 flex justify-between">
+                        <span>Hindi/Urdu:</span> <b class="text-pink-400">"100 zarb 5"</b>
+                    </li>
+                    <li class="bg-black/30 p-2 rounded-lg border border-white/5 flex justify-between">
+                        <span>Minus/Subtraction:</span> <b class="text-pink-400">"80 minus 30"</b>
+                    </li>
+                    <li class="bg-black/30 p-2 rounded-lg border border-white/5 flex justify-between">
+                        <span>Division:</span> <b class="text-pink-400">"500 taqseem 10"</b>
+                    </li>
+                </ul>
+            </div>
+
+            <!-- History Panel -->
+            <div class="glass-panel rounded-2xl p-5 border border-white/10 flex-grow flex flex-col justify-between min-h-[300px]">
+                <div class="flex justify-between items-center mb-4 pb-2 border-b border-white/10">
+                    <h3 class="font-orbitron font-bold text-sm text-gray-200 flex items-center gap-2">
+                        <i class="fa-solid fa-clock-rotate-left text-cyan-400"></i> CALCULATION HISTORY
+                    </h3>
+                    <button onclick="calculatorApp.clearHistory()" class="text-xs text-pink-400 hover:underline">Clear</button>
+                </div>
+
+                <!-- History Items List -->
+                <div id="history-list" class="flex-grow overflow-y-auto max-h-[280px] space-y-3 pr-1">
+                    <div id="empty-history-msg" class="text-center text-xs text-gray-500 py-10 italic">
+                        No previous voice calculations yet.
+                    </div>
+                </div>
+
+                <div class="mt-4 pt-2 border-t border-white/10 text-center">
+                    <span class="text-[10px] text-gray-500 font-orbitron">POWERED BY WEB SPEECH API</span>
+                </div>
+            </div>
+
+        </div>
+
+    </main>
+
+    <!-- Footer -->
+    <footer class="mt-6 text-center text-xs text-gray-500 font-orbitron z-10">
+        CYBERVERSE VOICE CALCULATOR &copy; 2026
+    </footer>
+
+    <!-- MAIN JAVASCRIPT LOGIC -->
+    <script>
+        class VoiceCalculator {
+            constructor() {
+                this.isListening = false;
+                this.ttsEnabled = true;
+                this.currentInput = "";
+                this.history = [];
+
+                // Speech Recognition Setup
+                const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
+                if (SpeechRecognition) {
+                    this.recognition = new SpeechRecognition();
+                    this.recognition.continuous = false;
+                    this.recognition.interimResults = true;
+                    this.bindRecognitionEvents();
+                } else {
+                    this.recognition = null;
+                    document.getElementById('transcript-display').innerText = "Speech Recognition API not supported in this browser. Please use manual keypad.";
+                }
+
+                // Web Speech Synthesis (Text To Speech)
+                this.synth = window.speechSynthesis;
+
+                this.initUI();
+            }
+
+            initUI() {
+                this.updateLanguage();
+                document.getElementById('lang-select').addEventListener('change', () => this.updateLanguage());
+            }
+
+            updateLanguage() {
+                const lang = document.getElementById('lang-select').value;
+                if (this.recognition) {
+                    this.recognition.lang = lang;
+                }
+            }
+
+            toggleTTS() {
+                this.ttsEnabled = !this.ttsEnabled;
+                const icon = document.getElementById('tts-icon');
+                if (this.ttsEnabled) {
+                    icon.className = "fa-solid fa-volume-high text-pink-400";
+                } else {
+                    icon.className = "fa-solid fa-volume-xmark text-gray-500";
+                    if (this.synth) this.synth.cancel();
+                }
+            }
+
+            toggleListening() {
+                if (!this.recognition) {
+                    alert("Speech Recognition is not supported by your current browser. Use Chrome, Edge, or Safari.");
+                    return;
+                }
+
+                if (this.isListening) {
+                    this.stopListening();
+                } else {
+                    this.startListening();
+                }
+            }
+
+            startListening() {
+                try {
+                    this.recognition.start();
+                    this.isListening = true;
+                    this.setUIListeningState(true);
+                } catch(e) {
+                    console.error("Listening failed to start", e);
+                }
+            }
+
+            stopListening() {
+                if (this.recognition) {
+                    this.recognition.stop();
+                }
+                this.isListening = false;
+                this.setUIListeningState(false);
+            }
+
+            setUIListeningState(listening) {
+                const wave = document.getElementById('mic-wave-element');
+                const micIcon = document.getElementById('mic-icon');
+                const micLabel = document.getElementById('mic-label');
+                const statusTag = document.getElementById('status-tag');
+
+                if (listening) {
+                    wave.classList.remove('hidden');
+                    micIcon.className = "fa-solid fa-microphone text-3xl text-cyan-400 animate-bounce";
+                    micLabel.innerText = "LISTENING...";
+                    statusTag.innerHTML = `<span class="w-2 h-2 rounded-full bg-pink-500 animate-ping"></span> LISTENING NOW`;
+                    statusTag.className = "flex items-center gap-2 text-pink-400 font-bold";
+                } else {
+                    wave.classList.add('hidden');
+                    micIcon.className = "fa-solid fa-microphone text-3xl text-pink-400";
+                    micLabel.innerText = "TAP TO SPEAK";
+                    statusTag.innerHTML = `<span class="w-2 h-2 rounded-full bg-cyan-400 animate-ping"></span> READY TO LISTEN`;
+                    statusTag.className = "flex items-center gap-2 text-cyan-400";
+                }
+            }
+
+            bindRecognitionEvents() {
+                this.recognition.onresult = (event) => {
+                    let transcript = "";
+                    for (let i = event.resultIndex; i < event.results.length; i++) {
+                        transcript += event.results[i][0].transcript;
+                    }
+                    document.getElementById('transcript-display').innerText = `"${transcript}"`;
+
+                    if (event.results[0].isFinal) {
+                        this.processVoiceQuery(transcript);
+                    }
+                };
+
+                this.recognition.onerror = (event) => {
+                    console.error("Speech Error:", event.error);
+                    document.getElementById('transcript-display').innerText = `Speech error: ${event.error}`;
+                    this.stopListening();
+                };
+
+                this.recognition.onend = () => {
+                    this.stopListening();
+                };
+            }
+
+            /* =========================================================================
+               VOICE QUERY PARSING (Multi-lingual Math Phrase Extractor)
+               ========================================================================= */
+            processVoiceQuery(rawText) {
+                let text = rawText.toLowerCase().trim();
+
+                // Convert Words to Numbers & Math Symbols (English, Urdu & Hindi phonetics)
+                const wordMap = {
+                    // Operators (Urdu/Hindi/English)
+                    'plus': '+', 'add': '+', 'jamah': '+', 'jama': '+', 'jod': '+',
+                    'minus': '-', 'subtract': '-', 'manfi': '-', 'gata': '-', 'ghatao': '-',
+                    'multiply': '*', 'multiplied by': '*', 'times': '*', 'zarb': '*', 'guna': '*', ' गुणा': '*',
+                    'divide': '/', 'divided by': '/', 'taqseem': '/', 'bhag': '/', 'bhaag': '/',
+                    'point': '.', 'decimal': '.', 'ashariya': '.',
+
+                    // Common number words
+                    'zero': '0', 'sifar': '0', 'ek': '1', 'one': '1', 'do': '2', 'two': '2',
+                    'teen': '3', 'three': '3', 'char': '4', 'four': '4', 'panch': '5', 'five': '5',
+                    'chhe': '6', 'six': '6', 'saat': '7', 'seven': '7', 'aath': '8', 'eight': '8',
+                    'nau': '9', 'nine': '9', 'das': '10', 'ten': '10'
+                };
+
+                // Replace phrases with mathematical operators
+                for (let key in wordMap) {
+                    const regex = new RegExp(`\\b${key}\\b`, 'g');
+                    text = text.replace(regex, wordMap[key]);
+                }
+
+                // Sanitize: Keep numbers, math operators (+, -, *, /), dots, and parentheses
+                let expression = text.replace(/[^0-9+\-*/.()]/g, '');
+
+                if (expression) {
+                    this.currentInput = expression;
+                    document.getElementById('equation-display').innerText = rawText;
+                    this.calculateResult(rawText, expression);
+                } else {
+                    document.getElementById('result-display').innerText = "ERROR";
+                    this.speakAnswer("Sorry, I could not understand the calculation.");
+                }
+            }
+
+            calculateResult(rawQuery, expression) {
+                try {
+                    // Safe calculation using Function evaluator
+                    const result = Function(`'use strict'; return (${expression})`)();
+                    const formattedResult = Number.isInteger(result) ? result : parseFloat(result.toFixed(4));
+
+                    document.getElementById('result-display').innerText = formattedResult;
+
+                    // Add to history log
+                    this.addHistoryItem(rawQuery || expression, formattedResult);
+
+                    // Speak the output
+                    const ttsText = `Answer is ${formattedResult}`;
+                    this.speakAnswer(ttsText);
+
+                } catch (e) {
+                    document.getElementById('result-display').innerText = "ERROR";
+                    this.speakAnswer("Invalid math expression");
+                }
+            }
+
+            speakAnswer(text) {
+                if (!this.ttsEnabled || !this.synth) return;
+                this.synth.cancel(); // Stop ongoing speech
+
+                const utterance = new SpeechSynthesisUtterance(text);
+                utterance.rate = 0.95;
+                utterance.pitch = 1.0;
+
+                // Pick appropriate voice matching selected language if available
+                const lang = document.getElementById('lang-select').value;
+                utterance.lang = lang;
+
+                this.synth.speak(utterance);
+            }
+
+            /* Manual Keypad Controls */
+            appendChar(char) {
+                if (char === 'C') {
+                    this.clearAll();
+                    return;
+                }
+                this.currentInput += char;
+                document.getElementById('equation-display').innerText = this.currentInput;
+            }
+
+            calculateManual() {
+                if (this.currentInput) {
+                    this.calculateResult(this.currentInput, this.currentInput);
+                }
+            }
+
+            clearAll() {
+                this.currentInput = "";
+                document.getElementById('equation-display').innerText = "";
+                document.getElementById('result-display').innerText = "0";
+                document.getElementById('transcript-display').innerText = '"Say something like \'50 plus 20\'..."';
+            }
+
+            addHistoryItem(query, answer) {
+                this.history.unshift({ query, answer });
+                const historyList = document.getElementById('history-list');
+                const emptyMsg = document.getElementById('empty-history-msg');
+
+                if (emptyMsg) emptyMsg.remove();
+
+                const itemHTML = `
+                    <div class="bg-black/40 p-3 rounded-xl border border-white/5 flex justify-between items-center transition hover:border-cyan-500/30">
+                        <div>
+                            <div class="text-xs text-gray-400">${query}</div>
+                            <div class="text-lg font-orbitron font-bold text-cyan-400">= ${answer}</div>
+                        </div>
+                        <button onclick="calculatorApp.speakAnswer('Answer is ${answer}')" class="text-gray-400 hover:text-pink-400 p-2">
+                            <i class="fa-solid fa-volume-high"></i>
+                        </button>
+                    </div>
+                `;
+
+                historyList.insertAdjacentHTML('afterbegin', itemHTML);
+            }
+
+            clearHistory() {
+                this.history = [];
+                document.getElementById('history-list').innerHTML = `
+                    <div id="empty-history-msg" class="text-center text-xs text-gray-500 py-10 italic">
+                        No previous voice calculations yet.
+                    </div>
+                `;
+            }
+        }
+
+        // Initialize Calculator App
+        let calculatorApp;
+        window.addEventListener('load', () => {
+            calculatorApp = new VoiceCalculator();
+        });
+    </script>
+</body>
+</html>

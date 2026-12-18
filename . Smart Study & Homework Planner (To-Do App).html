@@ -1,0 +1,508 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Smart Study & Homework Planner</title>
+  <style>
+    :root {
+      --bg: #0b0f17;
+      --card: #131a26;
+      --card-2: #1a2436;
+      --accent: #3b82f6;
+      --accent-soft: rgba(59, 130, 246, 0.15);
+      --green: #22c55e;
+      --amber: #f59e0b;
+      --red: #ef4444;
+      --text: #f1f5f9;
+      --muted: #94a3b8;
+      --border: rgba(148, 163, 184, 0.16);
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      font-family: "Segoe UI", system-ui, -apple-system, sans-serif;
+    }
+
+    body {
+      background: radial-gradient(circle at top, #172554 0%, var(--bg) 55%);
+      color: var(--text);
+      min-height: 100vh;
+      padding: 24px;
+    }
+
+    .app {
+      max-width: 960px;
+      margin: 0 auto;
+    }
+
+    header {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+      margin-bottom: 20px;
+    }
+
+    header h1 {
+      font-size: 1.55rem;
+    }
+
+    header p {
+      color: var(--muted);
+      font-size: 0.9rem;
+    }
+
+    .progress-box {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 10px 14px;
+      min-width: 210px;
+    }
+
+    .progress-label {
+      display: flex;
+      justify-content: space-between;
+      font-size: 0.82rem;
+      color: var(--muted);
+      margin-bottom: 6px;
+    }
+
+    .progress-bar {
+      height: 8px;
+      background: var(--card-2);
+      border-radius: 999px;
+      overflow: hidden;
+    }
+
+    .progress-fill {
+      height: 100%;
+      width: 0%;
+      background: linear-gradient(90deg, var(--accent), var(--green));
+      transition: width 0.25s ease;
+    }
+
+    .grid {
+      display: grid;
+      grid-template-columns: 1fr 1.5fr;
+      gap: 18px;
+    }
+
+    @media (max-width: 800px) {
+      .grid {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    .card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 18px;
+      box-shadow: 0 14px 32px rgba(0, 0, 0, 0.35);
+    }
+
+    .card h2 {
+      font-size: 1.05rem;
+      margin-bottom: 14px;
+    }
+
+    .field {
+      margin-bottom: 12px;
+    }
+
+    label {
+      display: block;
+      font-size: 0.8rem;
+      color: var(--muted);
+      margin-bottom: 5px;
+    }
+
+    input, select {
+      width: 100%;
+      background: var(--card-2);
+      border: 1px solid var(--border);
+      color: var(--text);
+      padding: 10px 12px;
+      border-radius: 10px;
+      font-size: 0.9rem;
+      outline: none;
+    }
+
+    input:focus, select:focus {
+      border-color: var(--accent);
+    }
+
+    .row-2 {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+    }
+
+    @media (max-width: 500px) {
+      .row-2 {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    .btn-primary {
+      width: 100%;
+      background: var(--accent);
+      color: #fff;
+      border: none;
+      padding: 11px;
+      border-radius: 10px;
+      font-weight: 700;
+      font-size: 0.95rem;
+      cursor: pointer;
+    }
+
+    .btn-primary:hover {
+      opacity: 0.92;
+    }
+
+    .toolbar {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 14px;
+    }
+
+    .filters {
+      display: flex;
+      gap: 6px;
+    }
+
+    .filter-btn {
+      background: var(--card-2);
+      color: var(--muted);
+      border: 1px solid var(--border);
+      padding: 6px 12px;
+      border-radius: 8px;
+      cursor: pointer;
+      font-size: 0.82rem;
+    }
+
+    .filter-btn.active {
+      background: var(--accent-soft);
+      color: var(--accent);
+      border-color: var(--accent);
+      font-weight: 600;
+    }
+
+    .search-input {
+      max-width: 210px;
+      padding: 7px 10px;
+      font-size: 0.84rem;
+    }
+
+    .task-list {
+      list-style: none;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      max-height: 430px;
+      overflow-y: auto;
+    }
+
+    .task-item {
+      background: var(--card-2);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 12px 14px;
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      gap: 12px;
+    }
+
+    .task-left {
+      display: flex;
+      gap: 10px;
+      align-items: flex-start;
+    }
+
+    .task-left input[type="checkbox"] {
+      width: 18px;
+      height: 18px;
+      margin-top: 2px;
+      cursor: pointer;
+      accent-color: var(--green);
+    }
+
+    .task-title {
+      font-weight: 600;
+      font-size: 0.95rem;
+    }
+
+    .task-item.done .task-title {
+      text-decoration: line-through;
+      color: var(--muted);
+    }
+
+    .meta {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      margin-top: 6px;
+      font-size: 0.76rem;
+    }
+
+    .tag {
+      padding: 2px 8px;
+      border-radius: 999px;
+      background: rgba(148, 163, 184, 0.14);
+      color: var(--text);
+    }
+
+    .prio-High {
+      background: rgba(239, 68, 68, 0.18);
+      color: #fca5a5;
+    }
+
+    .prio-Medium {
+      background: rgba(245, 158, 11, 0.18);
+      color: #fcd34d;
+    }
+
+    .prio-Low {
+      background: rgba(34, 197, 94, 0.18);
+      color: #86efac;
+    }
+
+    .del-btn {
+      background: rgba(239, 68, 68, 0.14);
+      color: #fca5a5;
+      border: 1px solid rgba(239, 68, 68, 0.3);
+      border-radius: 8px;
+      padding: 6px 10px;
+      cursor: pointer;
+      font-size: 0.78rem;
+    }
+
+    .empty {
+      text-align: center;
+      color: var(--muted);
+      padding: 28px 10px;
+      font-size: 0.9rem;
+    }
+  </style>
+</head>
+<body>
+  <div class="app">
+    <header>
+      <div>
+        <h1>Smart Study &amp; Homework Planner</h1>
+        <p>Daily homework, exam dates, aur study goals ko organize karein</p>
+      </div>
+      <div class="progress-box">
+        <div class="progress-label">
+          <span>Completion</span>
+          <strong id="progressText">0%</strong>
+        </div>
+        <div class="progress-bar">
+          <div class="progress-fill" id="progressFill"></div>
+        </div>
+      </div>
+    </header>
+
+    <div class="grid">
+      <!-- Add Task Form -->
+      <section class="card">
+        <h2>Add Study / Homework Task</h2>
+        <form id="taskForm">
+          <div class="field">
+            <label for="titleInput">Task / Topic</label>
+            <input id="titleInput" type="text" placeholder="e.g. HTML & CSS Practice Sheet" required />
+          </div>
+
+          <div class="row-2">
+            <div class="field">
+              <label for="subjectInput">Subject</label>
+              <select id="subjectInput">
+                <option value="Web Dev">Web Dev</option>
+                <option value="Math">Math</option>
+                <option value="Science">Science</option>
+                <option value="English">English</option>
+                <option value="Computer">Computer</option>
+              </select>
+            </div>
+
+            <div class="field">
+              <label for="priorityInput">Priority</label>
+              <select id="priorityInput">
+                <option value="Medium">Medium</option>
+                <option value="High">High</option>
+                <option value="Low">Low</option>
+              </select>
+            </div>
+          </div>
+
+          <div class="field">
+            <label for="dueInput">Due / Exam Date</label>
+            <input id="dueInput" type="date" />
+          </div>
+
+          <button class="btn-primary" type="submit">Add Task</button>
+        </form>
+      </section>
+
+      <!-- Task List -->
+      <section class="card">
+        <div class="toolbar">
+          <div class="filters">
+            <button class="filter-btn active" data-filter="all">All</button>
+            <button class="filter-btn" data-filter="pending">Pending</button>
+            <button class="filter-btn" data-filter="completed">Completed</button>
+          </div>
+          <input id="searchInput" class="search-input" type="text" placeholder="Search task or subject..." />
+        </div>
+
+        <ul class="task-list" id="taskList"></ul>
+      </section>
+    </div>
+  </div>
+
+  <script>
+    const STORAGE_KEY = "smart_study_planner_v1";
+    const taskForm = document.getElementById("taskForm");
+    const titleInput = document.getElementById("titleInput");
+    const subjectInput = document.getElementById("subjectInput");
+    const priorityInput = document.getElementById("priorityInput");
+    const dueInput = document.getElementById("dueInput");
+    const taskList = document.getElementById("taskList");
+    const searchInput = document.getElementById("searchInput");
+    const progressText = document.getElementById("progressText");
+    const progressFill = document.getElementById("progressFill");
+
+    let currentFilter = "all";
+    let tasks = JSON.parse(localStorage.getItem(STORAGE_KEY)) || [
+      { id: 1, title: "CSS Flexbox layout practice", subject: "Web Dev", priority: "High", due: "2026-11-30", done: false },
+      { id: 2, title: "Algebra chapter 4 exercises", subject: "Math", priority: "Medium", due: "2026-12-02", done: false },
+      { id: 3, title: "Read science notes", subject: "Science", priority: "Low", due: "", done: true }
+    ];
+
+    function saveTasks() {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(tasks));
+    }
+
+    function escapeHtml(str) {
+      return str
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;");
+    }
+
+    function updateProgress() {
+      if (tasks.length === 0) {
+        progressText.textContent = "0%";
+        progressFill.style.width = "0%";
+        return;
+      }
+      const doneCount = tasks.filter((t) => t.done).length;
+      const pct = Math.round((doneCount / tasks.length) * 100);
+      progressText.textContent = `${pct}% (${doneCount}/${tasks.length})`;
+      progressFill.style.width = `${pct}%`;
+    }
+
+    function renderTasks() {
+      const q = searchInput.value.trim().toLowerCase();
+
+      const filtered = tasks.filter((t) => {
+        if (currentFilter === "pending" && t.done) return false;
+        if (currentFilter === "completed" && !t.done) return false;
+        if (q) {
+          const matchTitle = t.title.toLowerCase().includes(q);
+          const matchSub = t.subject.toLowerCase().includes(q);
+          if (!matchTitle && !matchSub) return false;
+        }
+        return true;
+      });
+
+      taskList.innerHTML = "";
+      if (filtered.length === 0) {
+        taskList.innerHTML = `<li class="empty">Koi matching task nahi mila. Naya task add karein ya filter badlein.</li>`;
+      } else {
+        filtered.forEach((t) => {
+          const li = document.createElement("li");
+          li.className = `task-item ${t.done ? "done" : ""}`;
+          li.innerHTML = `
+            <div class="task-left">
+              <input type="checkbox" data-id="${t.id}" ${t.done ? "checked" : ""} />
+              <div>
+                <div class="task-title">${escapeHtml(t.title)}</div>
+                <div class="meta">
+                  <span class="tag">${escapeHtml(t.subject)}</span>
+                  <span class="tag prio-${escapeHtml(t.priority)}">${escapeHtml(t.priority)}</span>
+                  ${t.due ? `<span class="tag">Due: ${escapeHtml(t.due)}</span>` : ""}
+                </div>
+              </div>
+            </div>
+            <button class="del-btn" data-id="${t.id}">Delete</button>
+          `;
+          taskList.appendChild(li);
+        });
+      }
+
+      updateProgress();
+    }
+
+    taskForm.addEventListener("submit", (e) => {
+      e.preventDefault();
+      const title = titleInput.value.trim();
+      if (!title) return;
+
+      tasks.unshift({
+        id: Date.now(),
+        title,
+        subject: subjectInput.value,
+        priority: priorityInput.value,
+        due: dueInput.value,
+        done: false
+      });
+
+      saveTasks();
+      renderTasks();
+      taskForm.reset();
+    });
+
+    taskList.addEventListener("change", (e) => {
+      if (e.target.type === "checkbox") {
+        const id = Number(e.target.dataset.id);
+        tasks = tasks.map((t) => (t.id === id ? { ...t, done: e.target.checked } : t));
+        saveTasks();
+        renderTasks();
+      }
+    });
+
+    taskList.addEventListener("click", (e) => {
+      if (e.target.classList.contains("del-btn")) {
+        const id = Number(e.target.dataset.id);
+        tasks = tasks.filter((t) => t.id !== id);
+        saveTasks();
+        renderTasks();
+      }
+    });
+
+    document.querySelectorAll(".filter-btn").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        document.querySelectorAll(".filter-btn").forEach((b) => b.classList.remove("active"));
+        btn.classList.add("active");
+        currentFilter = btn.dataset.filter;
+        renderTasks();
+      });
+    });
+
+    searchInput.addEventListener("input", renderTasks);
+
+    renderTasks();
+  </script>
+</body>
+</html>s

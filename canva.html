@@ -1,0 +1,640 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Design Studio</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/fabric.js/5.3.0/fabric.min.js"></script>
+
+<style>
+*{box-sizing:border-box}
+body{margin:0;font-family:Arial;background:#f3f4f8;color:#20212a}
+.topbar{height:64px;background:white;display:flex;align-items:center;justify-content:space-between;padding:0 20px}
+.brand{font-size:22px;font-weight:bold;color:#7350e8}
+button{border:0;border-radius:8px;padding:10px 14px;cursor:pointer;background:#eee;color:#222;font-weight:bold}
+.primary{background:#7350e8;color:white}
+.layout{display:grid;grid-template-columns:220px 1fr 230px;height:calc(100vh - 64px)}
+.sidebar,.inspector{background:white;padding:15px;border:1px solid #eee;overflow:auto}
+.workspace{padding:20px;display:flex;flex-direction:column;align-items:center;gap:15px;overflow:auto}
+.toolgrid{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.tool{background:#f8f7ff;border:1px solid #eee;padding:15px;text-align:center;border-radius:10px;cursor:pointer}
+.tool:hover{background:#eee8ff}
+.toolbar{background:white;padding:10px;border-radius:10px;display:flex;gap:7px;flex-wrap:wrap}
+.canvas-shell{background:white;box-shadow:0 5px 20px #ddd}
+.section-title{font-weight:bold;color:#888;margin:15px 0}
+.field{margin:15px 0}
+.field label{display:block;font-size:13px;margin-bottom:6px}
+.field input,.field select{width:100%;padding:8px;border:1px solid #ddd;border-radius:7px}
+.row{display:flex;gap:5px}
+.row>*{flex:1}
+.template{padding:12px;border:1px solid #ddd;margin:10px 0;border-radius:10px;cursor:pointer}
+.preview{height:65px;border-radius:7px;margin-bottom:8px;display:grid;place-items:center;color:white;font-weight:bold}
+
+/* Image search thumbnails */
+.image-result{
+width:100%;
+height:95px;
+object-fit:cover;
+border-radius:7px;
+cursor:pointer;
+border:1px solid #ddd;
+background:#eee;
+}
+.image-result:hover{outline:2px solid #7350e8}
+
+/* Modal Box Styling */
+.modal-overlay{
+position:fixed;top:0;left:0;width:100%;height:100%;
+background:rgba(0,0,0,0.5);display:none;align-items:center;justify-content:center;z-index:1000;
+}
+.modal-box{
+background:white;width:520px;max-width:90%;border-radius:12px;padding:20px;
+box-shadow:0 10px 30px rgba(0,0,0,0.2);display:flex;flex-direction:column;max-height:85vh;
+}
+.modal-header{
+display:flex;justify-content:space-between;align-items:center;margin-bottom:12px;
+font-weight:bold;font-size:18px;color:#7350e8;
+}
+.close-btn{background:none;font-size:20px;cursor:pointer;padding:0 5px;color:#666}
+
+@media(max-width:900px){
+.layout{grid-template-columns:180px 1fr}
+.inspector{display:none}
+}
+@media(max-width:600px){
+.layout{grid-template-columns:1fr}
+.sidebar{display:none}
+}
+</style>
+</head>
+
+<body>
+
+<header class="topbar">
+<div class="brand">✦ Design Studio</div>
+<input id="projectName" value="My Design">
+<button onclick="saveJSON()">Save Project</button>
+<button class="primary" onclick="downloadPNG()">Download PNG</button>
+</header>
+
+<div class="layout">
+
+<aside class="sidebar">
+<div class="section-title">CREATE ELEMENTS</div>
+
+<div class="toolgrid">
+<div class="tool" onclick="addText()">📝<br>Text</div>
+<div class="tool" onclick="addRect()">▰<br>Rectangle</div>
+<div class="tool" onclick="addCircle()">◯<br>Circle</div>
+<div class="tool" onclick="document.getElementById('imgFile').click()">🖼️<br>Upload</div>
+<div class="tool" onclick="openImageSearchModal()">🔍<br>Search Image</div>
+<div class="tool" onclick="addEmoji()">✨<br>Sticker</div>
+</div>
+
+<input type="file" id="imgFile" accept="image/*" hidden onchange="uploadImage(event)">
+
+<div class="section-title">TEMPLATES</div>
+
+<div class="template" onclick="useTemplate('social')">
+<div class="preview" style="background:linear-gradient(135deg,#7c3aed,#ec4899)">BIG SALE</div>
+Social Post
+</div>
+
+<div class="template" onclick="useTemplate('event')">
+<div class="preview" style="background:linear-gradient(135deg,#071b3d,#06b6d4)">TECH EXPO</div>
+Event Poster
+</div>
+
+<div class="template" onclick="useTemplate('minimal')">
+<div class="preview" style="background:#eee;color:#222">MINIMAL</div>
+Minimal Design
+</div>
+</aside>
+
+<main class="workspace">
+
+<div class="toolbar">
+<button onclick="undo()">↶ Undo</button>
+<button onclick="redo()">↷ Redo</button>
+<button onclick="duplicate()">Duplicate</button>
+<button onclick="deleteSelected()">Delete</button>
+<button onclick="alignCenter()">Center</button>
+<button onclick="bringFront()">Front</button>
+<button onclick="sendBack()">Back</button>
+<label>BG <input type="color" onchange="setBG(this.value)"></label>
+</div>
+
+<div class="canvas-shell">
+<canvas id="designCanvas" width="800" height="500"></canvas>
+</div>
+
+<div>
+Zoom:
+<input type="range" min="50" max="150" value="100" oninput="zoomCanvas(this.value)">
+<span id="zoomLabel">100%</span>
+</div>
+
+</main>
+
+<aside class="inspector">
+
+<div class="section-title">EDIT SELECTED</div>
+
+<div class="field">
+<label>Color</label>
+<input type="color" id="fill" value="#7350e8" onchange="setFill(this.value)">
+</div>
+
+<div class="field">
+<label>Font</label>
+<select id="font" onchange="setFont(this.value)">
+<option>Arial</option>
+<option>Georgia</option>
+<option>Impact</option>
+<option>Courier New</option>
+<option>Verdana</option>
+</select>
+</div>
+
+<div class="field">
+<label>Font Size</label>
+<input type="number" id="fontSize" value="32" onchange="setFontSize(this.value)">
+</div>
+
+<div class="row">
+<button onclick="toggleBold()">B</button>
+<button onclick="toggleItalic()">I</button>
+<button onclick="textAlign('left')">Left</button>
+<button onclick="textAlign('center')">Center</button>
+</div>
+
+<div class="field">
+<label>Opacity</label>
+<input type="range" min="0" max="1" step=".05" id="opacity" value="1" oninput="setOpacity(this.value)">
+</div>
+
+<div class="field">
+<label>Position X / Y</label>
+<div class="row">
+<input type="number" id="posX" onchange="setPosition()">
+<input type="number" id="posY" onchange="setPosition()">
+</div>
+</div>
+
+<div class="field">
+<label>Width / Height</label>
+<div class="row">
+<input type="number" id="objW" onchange="setSize()">
+<input type="number" id="objH" onchange="setSize()">
+</div>
+</div>
+
+<button onclick="clearDesign()">Clear Canvas</button>
+
+</aside>
+</div>
+
+<!-- IMAGE SEARCH MODAL -->
+<div id="imageSearchModal" class="modal-overlay">
+  <div class="modal-box">
+    <div class="modal-header">
+      <span>Online Image Search</span>
+      <button class="close-btn" onclick="closeImageSearchModal()">×</button>
+    </div>
+    <div class="field" style="margin:5px 0 15px 0;">
+      <input type="text" id="imageQuery" placeholder="Search images (e.g., cat, nature, car, flower)..." onkeydown="if(event.key==='Enter')searchImages()">
+      <button class="primary" style="width:100%;margin-top:8px" onclick="searchImages()">Search Images</button>
+    </div>
+    <div id="imageResults" style="display:grid;grid-template-columns:repeat(3,1fr);gap:8px;overflow-y:auto;max-height:300px;padding:4px;"></div>
+  </div>
+</div>
+
+<script>
+const canvas = new fabric.Canvas("designCanvas",{
+  preserveObjectStacking:true
+});
+
+canvas.setBackgroundColor("#ffffff", canvas.renderAll.bind(canvas));
+
+let history=[];
+let future=[];
+let busy=false;
+
+function snapshot(){
+  if(busy) return;
+  history.push(JSON.stringify(canvas.toJSON()));
+  if(history.length > 40) history.shift();
+  future=[];
+}
+
+canvas.on("object:modified", snapshot);
+canvas.on("object:added", () => { if(!busy) snapshot(); });
+
+function restore(json){
+  busy = true;
+  canvas.loadFromJSON(json, () => {
+    canvas.renderAll();
+    busy = false;
+    syncInspector();
+  });
+}
+
+function undo(){
+  if(history.length < 2) return;
+  future.push(history.pop());
+  restore(history[history.length - 1]);
+}
+
+function redo(){
+  if(!future.length) return;
+  let x = future.pop();
+  history.push(x);
+  restore(x);
+}
+
+function active(){
+  return canvas.getActiveObject();
+}
+
+function addText(){
+  let o = new fabric.IText("Double click to edit",{
+    left: 210, top: 180, fill: "#20212a",
+    fontSize: 36, fontWeight: "bold"
+  });
+  canvas.add(o);
+  canvas.setActiveObject(o);
+  canvas.renderAll();
+  syncInspector();
+}
+
+function addRect(){
+  let o = new fabric.Rect({
+    left: 250, top: 180, width: 180, height: 110,
+    fill: "#7350e8", rx: 12, ry: 12
+  });
+  canvas.add(o);
+  canvas.setActiveObject(o);
+  canvas.renderAll();
+}
+
+function addCircle(){
+  let o = new fabric.Circle({
+    left: 280, top: 180, radius: 65, fill: "#18b8b6"
+  });
+  canvas.add(o);
+  canvas.setActiveObject(o);
+  canvas.renderAll();
+}
+
+function addEmoji(){
+  let o = new fabric.Text("✨", { left: 300, top: 180, fontSize: 70 });
+  canvas.add(o);
+  canvas.setActiveObject(o);
+  canvas.renderAll();
+}
+
+function uploadImage(e){
+  let file = e.target.files[0];
+  if(!file) return;
+
+  let reader = new FileReader();
+  reader.onload = function(ev){
+    fabric.Image.fromURL(ev.target.result, img => {
+      img.scaleToWidth(Math.min(300, img.width));
+      img.set({ left: 200, top: 100 });
+      canvas.add(img);
+      canvas.setActiveObject(img);
+      canvas.renderAll();
+    });
+  };
+  reader.readAsDataURL(file);
+  e.target.value = "";
+}
+
+/* MODAL CONTROL */
+function openImageSearchModal(){
+  document.getElementById("imageSearchModal").style.display = "flex";
+  document.getElementById("imageQuery").focus();
+}
+
+function closeImageSearchModal(){
+  document.getElementById("imageSearchModal").style.display = "none";
+}
+
+/* ROBUST IMAGE SEARCH */
+async function searchImages(){
+  const query = document.getElementById("imageQuery").value.trim();
+  const results = document.getElementById("imageResults");
+
+  if(!query){
+    alert("Please enter an image keyword.");
+    return;
+  }
+
+  results.innerHTML = "";
+
+  const loading = document.createElement("div");
+  loading.textContent = "Searching images...";
+  loading.style.cssText = "grid-column:1/-1;color:#777;font-size:13px;padding:15px;text-align:center;";
+  results.appendChild(loading);
+
+  try {
+    const api = "https://commons.wikimedia.org/w/api.php";
+    const searchUrl = api +
+      "?action=query" +
+      "&generator=search" +
+      "&gsrsearch=" + encodeURIComponent(query) +
+      "&gsrnamespace=6" +
+      "&gsrlimit=30" +
+      "&prop=imageinfo" +
+      "&iiprop=url" +
+      "&iiurlwidth=300" +
+      "&format=json" +
+      "&origin=*";
+
+    const response = await fetch(searchUrl);
+    if(!response.ok) throw new Error("Request failed");
+
+    const data = await response.json();
+    const pages = Object.values(data.query?.pages || {});
+
+    results.innerHTML = "";
+    let count = 0;
+
+    pages.forEach(page => {
+      const info = page.imageinfo && page.imageinfo[0];
+      if(!info) return;
+
+      const imageUrl = info.thumburl || info.url;
+      if(!imageUrl || !/^https?:\/\//i.test(imageUrl)) return;
+
+      const lower = imageUrl.toLowerCase();
+      if(lower.endsWith('.svg') || lower.includes('.svg.') || lower.includes('.pdf') || lower.includes('.djvu')) return;
+
+      const img = document.createElement("img");
+      img.src = imageUrl;
+      img.alt = "Image result";
+      img.title = "Click to add to canvas";
+      img.className = "image-result";
+      img.loading = "lazy";
+
+      img.onerror = () => img.remove();
+      // FIX: Use the resolved safe imageUrl instead of heavy info.url
+      img.onclick = () => addOnlineImage(imageUrl);
+
+      results.appendChild(img);
+      count++;
+    });
+
+    if(!count){
+      results.innerHTML = '<div style="grid-column:1/-1;color:#777;font-size:13px;padding:15px;text-align:center;">No images found. Try another keyword.</div>';
+    }
+
+  } catch(error) {
+    console.error("Search error:", error);
+    results.innerHTML = '<div style="grid-column:1/-1;color:#c33;font-size:13px;padding:15px;text-align:center;">Image search failed. Please run via Local Server.</div>';
+  }
+}
+
+function addOnlineImage(url){
+  fabric.Image.fromURL(url, img => {
+    if(!img.width) return;
+    img.scaleToWidth(Math.min(300, img.width));
+    img.set({ left: 200, top: 100 });
+    canvas.add(img);
+    canvas.setActiveObject(img);
+    canvas.renderAll();
+    syncInspector();
+    closeImageSearchModal();
+  }, { crossOrigin: "anonymous" });
+}
+
+function deleteSelected(){
+  let o = active();
+  if(o){
+    canvas.remove(o);
+    canvas.discardActiveObject();
+    canvas.renderAll();
+  }
+}
+
+function duplicate(){
+  let o = active();
+  if(!o) return;
+  o.clone(c => {
+    c.set({ left: o.left + 25, top: o.top + 25 });
+    canvas.add(c);
+    canvas.setActiveObject(c);
+    canvas.renderAll();
+  });
+}
+
+function setBG(color){
+  canvas.setBackgroundColor(color, canvas.renderAll.bind(canvas));
+}
+
+function setFill(color){
+  let o = active();
+  if(o){
+    o.set("fill", color);
+    canvas.renderAll();
+  }
+}
+
+function setFont(font){
+  let o = active();
+  if(o && o.fontFamily){
+    o.set("fontFamily", font);
+    canvas.renderAll();
+  }
+}
+
+function setFontSize(size){
+  let o = active();
+  if(o && o.fontSize){
+    o.set("fontSize", +size);
+    canvas.renderAll();
+  }
+}
+
+function toggleBold(){
+  let o = active();
+  if(o && o.fontWeight){
+    o.set("fontWeight", o.fontWeight === "bold" ? "normal" : "bold");
+    canvas.renderAll();
+  }
+}
+
+function toggleItalic(){
+  let o = active();
+  if(o && o.fontStyle){
+    o.set("fontStyle", o.fontStyle === "italic" ? "normal" : "italic");
+    canvas.renderAll();
+  }
+}
+
+function textAlign(a){
+  let o = active();
+  if(o && o.textAlign){
+    o.set("textAlign", a);
+    canvas.renderAll();
+  }
+}
+
+function setOpacity(v){
+  let o = active();
+  if(o){
+    o.set("opacity", +v);
+    canvas.renderAll();
+  }
+}
+
+function setPosition(){
+  let o = active();
+  if(o){
+    o.set({ left: +posX.value, top: +posY.value });
+    o.setCoords();
+    canvas.renderAll();
+  }
+}
+
+function setSize(){
+  let o = active();
+  if(o){
+    if(o.width) o.scaleX = Math.max(1, +objW.value) / o.width;
+    if(o.height) o.scaleY = Math.max(1, +objH.value) / o.height;
+    o.setCoords();
+    canvas.renderAll();
+  }
+}
+
+function alignCenter(){
+  let o = active();
+  if(o){
+    o.set({
+      left: (canvas.width - o.getScaledWidth()) / 2,
+      top: (canvas.height - o.getScaledHeight()) / 2
+    });
+    o.setCoords();
+    canvas.renderAll();
+  }
+}
+
+function bringFront(){
+  let o = active();
+  if(o){ canvas.bringToFront(o); canvas.renderAll(); }
+}
+
+function sendBack(){
+  let o = active();
+  if(o){ canvas.sendToBack(o); canvas.renderAll(); }
+}
+
+function clearDesign(){
+  if(confirm("Clear all objects?")){
+    canvas.clear();
+    canvas.setBackgroundColor("#fff", canvas.renderAll.bind(canvas));
+  }
+}
+
+function downloadPNG(){
+  let a = document.createElement("a");
+  a.download = (projectName.value || "design") + ".png";
+  a.href = canvas.toDataURL({ format: "png", multiplier: 2 });
+  a.click();
+}
+
+function saveJSON(){
+  let blob = new Blob([
+    JSON.stringify({ name: projectName.value, design: canvas.toJSON() }, null, 2)
+  ], { type: "application/json" });
+
+  let a = document.createElement("a");
+  a.href = URL.createObjectURL(blob);
+  a.download = "design-project.json";
+  a.click();
+}
+
+/* FIX: Correct Zoom handling without distorting canvas dimensions */
+function zoomCanvas(v){
+  canvas.setZoom(v / 100);
+  zoomLabel.textContent = v + "%";
+  canvas.requestRenderAll();
+}
+
+function useTemplate(type){
+  canvas.clear();
+  let bg, title, sub;
+
+  if(type === "social"){
+    bg = "#7c3aed";
+    title = "BIG SALE";
+    sub = "UP TO 50% OFF";
+  } else if(type === "event"){
+    bg = "#071b3d";
+    title = "TECH EXPO 2026";
+    sub = "Ideas • Innovation • Future";
+  } else {
+    bg = "#f7f2e8";
+    title = "LESS IS MORE";
+    sub = "Create something beautiful";
+  }
+
+  canvas.setBackgroundColor(bg, canvas.renderAll.bind(canvas));
+
+  let t = new fabric.Text(title, {
+    left: 90, top: 170, fontSize: 54, fontWeight: "bold",
+    fill: type === "minimal" ? "#242424" : "#ffffff"
+  });
+
+  let s = new fabric.Text(sub, {
+    left: 95, top: 250, fontSize: 24,
+    fill: type === "minimal" ? "#555" : "#e9e9ff"
+  });
+
+  canvas.add(t, s);
+  canvas.setActiveObject(t);
+  canvas.renderAll();
+}
+
+function syncInspector(){
+  let o = active();
+  if(!o) return;
+
+  if(typeof o.fill === "string"){
+    fill.value = o.fill;
+  }
+
+  if(o.fontSize) fontSize.value = o.fontSize;
+  if(o.fontFamily) font.value = o.fontFamily;
+
+  if(o.left != null) posX.value = Math.round(o.left);
+  if(o.top != null) posY.value = Math.round(o.top);
+
+  objW.value = Math.round(o.getScaledWidth());
+  objH.value = Math.round(o.getScaledHeight());
+
+  opacity.value = o.opacity ?? 1;
+}
+
+canvas.on("selection:created", syncInspector);
+canvas.on("selection:updated", syncInspector);
+
+document.addEventListener("keydown", e => {
+  if((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "z"){
+    e.preventDefault();
+    undo();
+  }
+
+  if(e.key === "Delete" || e.key === "Backspace"){
+    if(document.activeElement.tagName !== "INPUT"){
+      deleteSelected();
+    }
+  }
+});
+
+snapshot();
+</script>
+
+</body>
+</html>

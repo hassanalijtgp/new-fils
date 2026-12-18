@@ -1,0 +1,73 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Al-Quran Tarjuma & Audio App</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Google Fonts -->
+    <link href="https://fonts.googleapis.com/css2?family=Amiri:wght@700&family=Noto+Nastaliq+Urdu:wght@400;700&family=Poppins:wght@300;400;500;600&display=swap" rel="stylesheet">
+    <style>
+        .arabic-font { font-family: 'Amiri', serif; }
+        .urdu-font { font-family: 'Noto Nastaliq Urdu', serif; direction: rtl; }
+        .english-font { font-family: 'Poppins', sans-serif; }
+    </style>
+</head>
+<body class="bg-slate-900 text-slate-100 min-h-screen flex flex-col items-center p-4 sm:p-6">
+
+    <!-- App Header -->
+    <div class="max-w-xl w-full text-center my-6">
+        <h1 class="text-3xl font-bold text-emerald-400 tracking-wide">📖 Al-Quran Tarjuma & Audio</h1>
+        <p class="text-slate-400 text-sm mt-1">Quran ki kisi bhi Aayat ka Tarjuma aur Tilawat sunein</p>
+    </div>
+
+    <!-- Main Container Card -->
+    <div class="max-w-xl w-full bg-slate-800 border border-slate-700 rounded-2xl shadow-2xl p-5 sm:p-8">
+        
+        <!-- Selection Controls -->
+        <div class="grid grid-cols-2 gap-4 mb-5">
+            <div>
+                <label class="block text-xs font-medium text-slate-300 mb-1">Surah Number (1-114):</label>
+                <input type="number" id="surahInput" min="1" max="114" value="1" 
+                    class="w-full bg-slate-900 border border-slate-700 rounded-xl p-3 text-white text-sm focus:outline-none focus:border-emerald-500">
+            </div>
+            <div>
+                <label class="block text-xs font-medium text-slate-300 mb-1">Ayat Number:</label>
+                <input type="number" id="ayahInput" min="1" max="286" value="1" 
+                    class="w-full bg-slate-900 border border-slate-700 rounded-xl p-3 text-white text-sm focus:outline-none focus:border-emerald-500">
+            </div>
+        </div>
+
+        <button onclick="fetchQuranData()" class="w-full bg-emerald-600 hover:bg-emerald-500 text-white font-semibold py-3 rounded-xl transition shadow-lg flex items-center justify-center gap-2">
+            <span>🔍 Tarjuma Dekhein & Sunein</span>
+        </button>
+
+        <!-- Loading Indicator -->
+        <div id="loading" class="hidden text-center py-6 text-emerald-400 text-sm animate-pulse">
+            Aayat load ho rahi hai...
+        </div>
+
+        <!-- Result Section -->
+        <div id="resultSection" class="mt-6 hidden space-y-5">
+            
+            <!-- Info Badge -->
+            <div class="flex justify-between items-center text-xs text-slate-400 border-b border-slate-700 pb-2">
+                <span id="surahInfo">Surah: Al-Fatiha</span>
+                <span id="ayahInfo">Ayat: 1</span>
+            </div>
+
+            <!-- Arabic Text -->
+            <div class="bg-slate-900/80 border border-slate-700/60 rounded-xl p-4 text-center">
+                <span class="text-xs text-emerald-400 block mb-1 english-font">Arabic Text</span>
+                <p id="arabicText" class="arabic-font text-2xl sm:text-3xl text-emerald-100 leading-loose"></p>
+            </div>
+
+            <!-- Urdu Translation -->
+            <div class="bg-slate-900/80 border border-slate-700/60 rounded-xl p-4">
+                <span class="text-xs text-cyan-400 block mb-1 english-font">Urdu Tarjuma (Jalandhry)</span>
+                <p id="urduText" class="urdu-font text-base sm:text-lg text-slate-200 leading-loose"></p>
+            </div>
+
+            <!-- Audio Player Section -->
+            <div class

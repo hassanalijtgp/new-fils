@@ -1,0 +1,631 @@
+<!DOCTYPE html>
+<html lang="en" class="h-full">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>vscode.html - Visual Studio Code</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+    <link href="https://fonts.googleapis.com/css2?family=Cascadia+Code:wght@400;500&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+    <style>
+        body {
+            font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+            background-color: #1f1f1f;
+            color: #cccccc;
+        }
+        .code-font {
+            font-family: 'Cascadia Code', Consolas, 'Courier New', monospace;
+        }
+        ::-webkit-scrollbar { width: 10px; height: 10px; }
+        ::-webkit-scrollbar-track { background: transparent; }
+        ::-webkit-scrollbar-thumb { background: #3b3b3b; }
+        ::-webkit-scrollbar-thumb:hover { background: #4f4f4f; }
+    </style>
+</head>
+<body class="h-full flex flex-col overflow-hidden select-none bg-[#1f1f1f] text-[#cccccc]">
+
+    <!-- Top Title / Menu Bar -->
+    <header class="h-9 bg-[#181818] border-b border-[#2b2b2b] px-2.5 flex items-center justify-between text-xs relative z-40">
+        <!-- Left: VS Code Logo + Menus -->
+        <div class="flex items-center gap-0.5">
+            <span class="px-2 flex items-center justify-center" title="Visual Studio Code">
+                <i class="fa-solid fa-code text-[#0078d4] text-sm"></i>
+            </span>
+
+            <div class="relative">
+                <button onclick="openTopMenu('m-file', event)" class="px-2 py-1 rounded hover:bg-[#2a2d2e] text-[#cccccc]">File</button>
+                <div id="m-file" class="vsc-menu hidden absolute left-0 top-7 w-60 bg-[#252526] border border-[#454545] rounded shadow-2xl py-1 text-xs">
+                    <div onclick="newEditorFile()" class="px-3 py-1.5 hover:bg-[#04395e] hover:text-white flex justify-between cursor-pointer"><span>New Text File</span><span class="text-[#858585]">Ctrl+N</span></div>
+                    <div onclick="expandEmmetBoilerplate()" class="px-3 py-1.5 hover:bg-[#04395e] hover:text-white flex justify-between cursor-pointer"><span>Insert HTML5 (!)</span><span class="text-[#858585]">! + Tab</span></div>
+                    <div class="border-t border-[#3c3c3c] my-1"></div>
+                    <div onclick="saveHtmlFile()" class="px-3 py-1.5 hover:bg-[#04395e] hover:text-white flex justify-between cursor-pointer"><span>Save</span><span class="text-[#858585]">Ctrl+S</span></div>
+                    <div onclick="toggleAutoRun()" class="px-3 py-1.5 hover:bg-[#04395e] hover:text-white flex justify-between cursor-pointer">
+                        <span><i id="autoRunIcon" class="fa-solid fa-check text-[#3794ff] mr-1.5"></i>Auto Save</span>
+                    </div>
+                </div>
+            </div>
+
+            <div class="relative">
+                <button onclick="openTopMenu('m-edit', event)" class="px-2 py-1 rounded hover:bg-[#2a2d2e] text-[#cccccc]">Edit</button>
+                <div id="m-edit" class="vsc-menu hidden absolute left-0 top-7 w-52 bg-[#252526] border border-[#454545] rounded shadow-2xl py-1 text-xs">
+                    <div onclick="runExec('undo')" class="px-3 py-1.5 hover:bg-[#04395e] hover:text-white flex justify-between cursor-pointer"><span>Undo</span><span class="text-[#858585]">Ctrl+Z</span></div>
+                    <div onclick="runExec('redo')" class="px-3 py-1.5 hover:bg-[#04395e] hover:text-white flex justify-between cursor-pointer"><span>Redo</span><span class="text-[#858585]">Ctrl+Y</span></div>
+                    <div class="border-t border-[#3c3c3c] my-1"></div>
+                    <div onclick="clearAllCode()" class="px-3 py-1.5 hover:bg-[#04395e] hover:text-white flex justify-between cursor-pointer"><span>Clear All</span></div>
+                </div>
+            </div>
+
+            <div class="relative">
+                <button onclick="openTopMenu('m-selection', event)" class="px-2 py-1 rounded hover:bg-[#2a2d2e] text-[#cccccc]">Selection</button>
+                <div id="m-selection" class="vsc-menu hidden absolute left-0 top-7 w-52 bg-[#252526] border border-[#454545] rounded shadow-2xl py-1 text-xs">
+                    <div onclick="selectAllCode()" class="px-3 py-1.5 hover:bg-[#04395e] hover:text-white flex justify-between cursor-pointer"><span>Select All</span><span class="text-[#858585]">Ctrl+A</span></div>
+                </div>
+            </div>
+
+            <div class="relative">
+                <button onclick="openTopMenu('m-view', event)" class="px-2 py-1 rounded hover:bg-[#2a2d2e] text-[#cccccc]">View</button>
+                <div id="m-view" class="vsc-menu hidden absolute left-0 top-7 w-60 bg-[#252526] border border-[#454545] rounded shadow-2xl py-1 text-xs">
+                    <div onclick="openQuickOpen()" class="px-3 py-1.5 hover:bg-[#04395e] hover:text-white flex justify-between cursor-pointer"><span>Command Palette...</span><span class="text-[#858585]">Ctrl+Shift+P</span></div>
+                    <div class="border-t border-[#3c3c3c] my-1"></div>
+                    <div onclick="toggleSidebarVisibility()" class="px-3 py-1.5 hover:bg-[#04395e] hover:text-white flex justify-between cursor-pointer"><span>Explorer</span><span class="text-[#858585]">Ctrl+Shift+E</span></div>
+                    <div onclick="openActivity('search')" class="px-3 py-1.5 hover:bg-[#04395e] hover:text-white flex justify-between cursor-pointer"><span>Search</span><span class="text-[#858585]">Ctrl+Shift+F</span></div>
+                    <div onclick="openActivity('git')" class="px-3 py-1.5 hover:bg-[#04395e] hover:text-white flex justify-between cursor-pointer"><span>Source Control</span><span class="text-[#858585]">Ctrl+Shift+G</span></div>
+                    <div onclick="openActivity('debug')" class="px-3 py-1.5 hover:bg-[#04395e] hover:text-white flex justify-between cursor-pointer"><span>Run</span><span class="text-[#858585]">Ctrl+Shift+D</span></div>
+                    <div onclick="openActivity('extensions')" class="px-3 py-1.5 hover:bg-[#04395e] hover:text-white flex justify-between cursor-pointer"><span>Extensions</span><span class="text-[#858585]">Ctrl+Shift+X</span></div>
+                    <div class="border-t border-[#3c3c3c] my-1"></div>
+                    <div onclick="toggleWordWrap()" class="px-3 py-1.5 hover:bg-[#04395e] hover:text-white flex justify-between cursor-pointer"><span>Word Wrap</span><span class="text-[#858585]">Alt+Z</span></div>
+                    <div onclick="togglePreviewPane()" class="px-3 py-1.5 hover:bg-[#04395e] hover:text-white flex justify-between cursor-pointer"><span>Toggle Live Preview</span></div>
+                </div>
+            </div>
+
+            <div class="relative">
+                <button onclick="openTopMenu('m-go', event)" class="px-2 py-1 rounded hover:bg-[#2a2d2e] text-[#cccccc]">Go</button>
+                <div id="m-go" class="vsc-menu hidden absolute left-0 top-7 w-52 bg-[#252526] border border-[#454545] rounded shadow-2xl py-1 text-xs">
+                    <div onclick="openQuickOpen()" class="px-3 py-1.5 hover:bg-[#04395e] hover:text-white flex justify-between cursor-pointer"><span>Go to File...</span><span class="text-[#858585]">Ctrl+P</span></div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Center: Search / Go to File Bar -->
+        <button onclick="openQuickOpen()" class="hidden sm:flex items-center justify-center bg-[#242424] hover:bg-[#2a2a2a] border border-[#3c3c3c] rounded-md h-6 w-80 md:w-[420px] text-[#9d9d9d] text-xs transition">
+            <i class="fa-solid fa-magnifying-glass text-[11px] mr-2"></i>
+            <span id="topSearchLabel">Search</span>
+        </button>
+
+        <!-- Right: Sign In + Layout Icons -->
+        <div class="flex items-center gap-2">
+            <button onclick="alert('Signed in to VS Code / WebCode Studio')" class="bg-[#2a2d2e] hover:bg-[#383b3d] border border-[#3c3c3c] text-[#cccccc] px-3 py-0.5 rounded text-[11px]">
+                Sign In
+            </button>
+            <div class="hidden md:flex items-center gap-2 text-[#9d9d9d] pl-1">
+                <button onclick="toggleSidebarVisibility()" title="Toggle Primary Side Bar" class="hover:text-white px-1"><i class="fa-regular fa-window-restore"></i></button>
+                <button onclick="togglePreviewPane()" title="Toggle Live Preview Split" class="hover:text-white px-1"><i class="fa-solid fa-table-columns"></i></button>
+            </div>
+        </div>
+    </header>
+
+    <!-- Quick Open / Command Palette Modal (Ctrl+P) -->
+    <div id="quickOpenModal" onclick="if(event.target===this) closeQuickOpen()" class="hidden fixed inset-0 bg-black/40 z-50 flex justify-center pt-10">
+        <div class="w-[520px] max-w-[92vw] bg-[#252526] border border-[#454545] rounded-md shadow-2xl overflow-hidden text-xs">
+            <div class="p-2 border-b border-[#3c3c3c]">
+                <input id="quickOpenInput" oninput="filterQuickOpen()" type="text" placeholder="Search files by name (type '!' for HTML5 boilerplate)" class="w-full bg-[#1e1e1e] border border-[#0078d4] rounded px-2.5 py-1.5 text-white focus:outline-none">
+            </div>
+            <div id="quickOpenList" class="max-h-60 overflow-y-auto py-1">
+                <div onclick="selectQuickItem('boilerplate')" class="px-3 py-2 hover:bg-[#04395e] hover:text-white flex items-center justify-between cursor-pointer">
+                    <span><i class="fa-brands fa-html5 text-orange-400 mr-2"></i>Insert HTML5 Boilerplate (! + Tab)</span>
+                    <span class="text-[#858585]">Emmet</span>
+                </div>
+                <div onclick="selectQuickItem('preview')" class="px-3 py-2 hover:bg-[#04395e] hover:text-white flex items-center justify-between cursor-pointer">
+                    <span><i class="fa-solid fa-play text-emerald-400 mr-2"></i>Run & Toggle Live Preview</span>
+                    <span class="text-[#858585]">Preview</span>
+                </div>
+                <div onclick="selectQuickItem('vscode.html')" class="px-3 py-2 hover:bg-[#04395e] hover:text-white flex items-center justify-between cursor-pointer">
+                    <span><i class="fa-brands fa-html5 text-orange-400 mr-2"></i>vscode.html</span>
+                    <span class="text-[#858585]">Desktop\tasks</span>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Main Workspace -->
+    <div class="flex-1 flex overflow-hidden">
+
+        <!-- Activity Bar -->
+        <aside class="w-12 bg-[#181818] border-r border-[#2b2b2b] flex flex-col items-center justify-between py-1">
+            <div class="flex flex-col items-center w-full">
+                <button id="act-explorer" onclick="toggleActivity('explorer')" title="Explorer (Ctrl+Shift+E)" class="act-btn w-full h-12 flex items-center justify-center text-[#858585] hover:text-white border-l-2 border-transparent">
+                    <i class="fa-regular fa-copy text-lg"></i>
+                </button>
+                <button id="act-search" onclick="toggleActivity('search')" title="Search (Ctrl+Shift+F)" class="act-btn w-full h-12 flex items-center justify-center text-[#858585] hover:text-white border-l-2 border-transparent">
+                    <i class="fa-solid fa-magnifying-glass text-lg"></i>
+                </button>
+                <button id="act-git" onclick="toggleActivity('git')" title="Source Control (Ctrl+Shift+G)" class="act-btn w-full h-12 flex items-center justify-center text-[#858585] hover:text-white border-l-2 border-transparent">
+                    <i class="fa-solid fa-code-branch text-lg"></i>
+                </button>
+                <button id="act-debug" onclick="toggleActivity('debug')" title="Run and Debug (Ctrl+Shift+D)" class="act-btn w-full h-12 flex items-center justify-center text-[#858585] hover:text-white border-l-2 border-transparent">
+                    <i class="fa-solid fa-play text-lg"></i>
+                </button>
+                <button id="act-extensions" onclick="toggleActivity('extensions')" title="Extensions (Ctrl+Shift+X)" class="act-btn w-full h-12 flex items-center justify-center text-[#858585] hover:text-white border-l-2 border-transparent">
+                    <i class="fa-solid fa-cubes text-lg"></i>
+                </button>
+            </div>
+
+            <!-- Bottom Accounts & Gear -->
+            <div class="flex flex-col items-center w-full pb-1 relative">
+                <button onclick="openTopMenu('m-accounts', event)" title="Accounts" class="w-full h-11 flex items-center justify-center text-[#858585] hover:text-white">
+                    <i class="fa-regular fa-circle-user text-lg"></i>
+                </button>
+                <div id="m-accounts" class="vsc-menu hidden absolute left-12 bottom-10 w-60 bg-[#252526] border border-[#454545] rounded shadow-2xl py-1 text-xs z-50">
+                    <div onclick="alert('GitHub Copilot ready')" class="px-3 py-1.5 hover:bg-[#04395e] hover:text-white cursor-pointer">Sign in to use GitHub Copilot...</div>
+                    <div onclick="alert('Backup & Sync enabled')" class="px-3 py-1.5 hover:bg-[#04395e] hover:text-white cursor-pointer">Backup and Sync Settings...</div>
+                </div>
+
+                <button onclick="openTopMenu('m-gear', event)" title="Manage" class="w-full h-11 flex items-center justify-center text-[#858585] hover:text-white">
+                    <i class="fa-solid fa-gear text-lg"></i>
+                </button>
+                <div id="m-gear" class="vsc-menu hidden absolute left-12 bottom-1 w-64 bg-[#252526] border border-[#454545] rounded shadow-2xl py-1 text-xs z-50">
+                    <div onclick="openQuickOpen()" class="px-3 py-1.5 hover:bg-[#04395e] hover:text-white flex justify-between cursor-pointer"><span>Command Palette...</span><span class="text-[#858585]">Ctrl+Shift+P</span></div>
+                    <div onclick="alert('Default Profile')" class="px-3 py-1.5 hover:bg-[#04395e] hover:text-white flex justify-between cursor-pointer"><span>Profiles</span><i class="fa-solid fa-chevron-right text-[10px] text-[#858585]"></i></div>
+                    <div class="border-t border-[#3c3c3c] my-1"></div>
+                    <div onclick="changeFont(1)" class="px-3 py-1.5 hover:bg-[#04395e] hover:text-white flex justify-between cursor-pointer"><span>Zoom In</span><span class="text-[#858585]">Ctrl+=</span></div>
+                    <div onclick="changeFont(-1)" class="px-3 py-1.5 hover:bg-[#04395e] hover:text-white flex justify-between cursor-pointer"><span>Zoom Out</span><span class="text-[#858585]">Ctrl+-</span></div>
+                    <div onclick="openActivity('extensions')" class="px-3 py-1.5 hover:bg-[#04395e] hover:text-white flex justify-between cursor-pointer"><span>Extensions</span><span class="text-[#858585]">Ctrl+Shift+X</span></div>
+                    <div onclick="toggleWordWrap()" class="px-3 py-1.5 hover:bg-[#04395e] hover:text-white flex justify-between cursor-pointer"><span>Toggle Word Wrap</span><span class="text-[#858585]">Alt+Z</span></div>
+                </div>
+            </div>
+        </aside>
+
+        <!-- Collapsible Primary Side Bar (Hidden at start like 0:00 in video) -->
+        <section id="sideBar" class="hidden w-64 bg-[#181818] border-r border-[#2b2b2b] flex-col">
+            <!-- Explorer Panel -->
+            <div id="pane-explorer" class="side-pane hidden flex-1 flex-col justify-between">
+                <div>
+                    <div class="px-4 py-2.5 text-[11px] font-medium uppercase tracking-wider text-[#bbbbbb] flex items-center justify-between">
+                        <span>Explorer</span>
+                        <i class="fa-solid fa-ellipsis text-[#858585]"></i>
+                    </div>
+                    <div class="px-2 py-1 text-[11px] font-bold text-[#cccccc] flex items-center gap-1.5">
+                        <i class="fa-solid fa-chevron-right text-[10px]"></i>
+                        <span>OPEN EDITORS</span>
+                    </div>
+                    <div class="px-3 py-1 text-xs text-[#cccccc] flex items-center gap-2 bg-[#2a2d2e]">
+                        <i class="fa-brands fa-html5 text-[#e34c26]"></i>
+                        <span>vscode.html</span>
+                    </div>
+
+                    <div class="mt-3 px-2 py-1 text-[11px] font-bold text-[#cccccc] flex items-center gap-1.5">
+                        <i class="fa-solid fa-chevron-down text-[10px]"></i>
+                        <span>NO FOLDER OPENED</span>
+                    </div>
+                    <div class="p-3 text-xs text-[#cccccc]">
+                        <p class="mb-3 leading-relaxed">You have not yet opened a folder.</p>
+                        <button onclick="expandEmmetBoilerplate()" class="w-full bg-[#0078d4] hover:bg-[#026ec1] text-white py-1.5 px-3 rounded text-xs font-medium mb-3">
+                            Insert HTML5 Template
+                        </button>
+                        <p class="text-[11px] text-[#9d9d9d] leading-relaxed">
+                            Opening a folder will close all currently open editors. To keep them open, <button onclick="newEditorFile()" class="text-[#3794ff] hover:underline">add a new file</button> instead.
+                        </p>
+                    </div>
+                </div>
+                <div class="border-t border-[#2b2b2b] text-[11px] font-bold text-[#cccccc]">
+                    <div class="px-3 py-1.5 border-b border-[#2b2b2b] flex items-center gap-1.5"><i class="fa-solid fa-chevron-right text-[10px]"></i> OUTLINE</div>
+                    <div class="px-3 py-1.5 flex items-center gap-1.5"><i class="fa-solid fa-chevron-right text-[10px]"></i> TIMELINE</div>
+                </div>
+            </div>
+
+            <!-- Search Panel -->
+            <div id="pane-search" class="side-pane hidden flex-1 flex-col p-3">
+                <div class="text-[11px] font-medium uppercase tracking-wider text-[#bbbbbb] mb-2.5">Search</div>
+                <input id="findBox" oninput="runFind()" type="text" placeholder="Search" class="w-full bg-[#242424] border border-[#3c3c3c] focus:border-[#0078d4] rounded px-2 py-1 text-xs text-white mb-2 focus:outline-none">
+                <input id="replaceBox" type="text" placeholder="Replace" class="w-full bg-[#242424] border border-[#3c3c3c] focus:border-[#0078d4] rounded px-2 py-1 text-xs text-white mb-2.5 focus:outline-none">
+                <div id="findOutput" class="text-xs text-[#9d9d9d]">Type to search in vscode.html</div>
+            </div>
+
+            <!-- Source Control Panel -->
+            <div id="pane-git" class="side-pane hidden flex-1 flex-col p-3">
+                <div class="text-[11px] font-medium uppercase tracking-wider text-[#bbbbbb] mb-2.5">Source Control</div>
+                <p class="text-xs text-[#cccccc] mb-3 leading-relaxed">No source control providers registered.</p>
+                <button onclick="alert('Git CLI is not installed in browser sandbox.')" class="w-full bg-[#0078d4] hover:bg-[#026ec1] text-white py-1.5 px-3 rounded text-xs font-medium">
+                    Download Git for Windows
+                </button>
+            </div>
+
+            <!-- Run and Debug Panel -->
+            <div id="pane-debug" class="side-pane hidden flex-1 flex-col p-3">
+                <div class="text-[11px] font-medium uppercase tracking-wider text-[#bbbbbb] mb-2.5">Run and Debug</div>
+                <button onclick="renderPreview()" class="w-full bg-[#0078d4] hover:bg-[#026ec1] text-white py-1.5 px-3 rounded text-xs font-medium mb-3">
+                    Run and Debug
+                </button>
+                <p class="text-xs text-[#9d9d9d] leading-relaxed">Runs your HTML/CSS/JS code in the live preview pane.</p>
+            </div>
+
+            <!-- Extensions Panel -->
+            <div id="pane-extensions" class="side-pane hidden flex-1 flex-col p-3 overflow-y-auto">
+                <div class="text-[11px] font-medium uppercase tracking-wider text-[#bbbbbb] mb-2.5">Extensions</div>
+                <input type="text" placeholder="Search Extensions in Marketplace" class="w-full bg-[#242424] border border-[#3c3c3c] focus:border-[#0078d4] rounded px-2 py-1 text-xs text-white mb-3 focus:outline-none">
+                <div class="space-y-2.5 text-xs">
+                    <div class="p-2 rounded bg-[#242424]">
+                        <div class="font-semibold text-white">HTML Emmet</div>
+                        <div class="text-[11px] text-[#9d9d9d]">Type ! + Tab/Enter for boilerplate</div>
+                    </div>
+                    <div class="p-2 rounded bg-[#242424]">
+                        <div class="font-semibold text-white">Live Preview</div>
+                        <div class="text-[11px] text-[#9d9d9d]">Instant browser rendering</div>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- Editor & Optional Live Preview Split -->
+        <main class="flex-1 flex flex-col lg:flex-row overflow-hidden bg-[#1f1f1f]">
+
+            <!-- Editor Group -->
+            <div class="flex-1 flex flex-col min-w-0">
+                <!-- Tab Bar -->
+                <div class="h-9 bg-[#181818] border-b border-[#2b2b2b] flex items-center justify-between">
+                    <div class="h-full bg-[#1f1f1f] border-t border-[#0078d4] border-r border-[#2b2b2b] px-3 flex items-center gap-2 text-xs text-white">
+                        <i class="fa-brands fa-html5 text-[#e34c26]"></i>
+                        <span>vscode.html</span>
+                        <button onclick="clearAllCode()" title="Clear" class="ml-2 text-[#858585] hover:text-white"><i class="fa-solid fa-xmark text-[11px]"></i></button>
+                    </div>
+                    <div class="pr-3 flex items-center gap-2 text-[11px] text-[#9d9d9d]">
+                        <button onclick="expandEmmetBoilerplate()" class="hover:text-white bg-[#252526] px-2 py-0.5 rounded border border-[#3c3c3c]">! Boilerplate</button>
+                        <button onclick="togglePreviewPane()" class="hover:text-white bg-[#252526] px-2 py-0.5 rounded border border-[#3c3c3c]" id="previewToggleBtn">Show Preview</button>
+                    </div>
+                </div>
+
+                <!-- Breadcrumb Path (Matches video) -->
+                <div class="h-6 bg-[#1f1f1f] px-4 flex items-center gap-1.5 text-xs text-[#9d9d9d] border-b border-[#2b2b2b]/50">
+                    <span>C</span>
+                    <i class="fa-solid fa-chevron-right text-[9px]"></i>
+                    <span>Users</span>
+                    <i class="fa-solid fa-chevron-right text-[9px]"></i>
+                    <span>Hasan & Arham</span>
+                    <i class="fa-solid fa-chevron-right text-[9px]"></i>
+                    <span>Desktop</span>
+                    <i class="fa-solid fa-chevron-right text-[9px]"></i>
+                    <span>tasks</span>
+                    <i class="fa-solid fa-chevron-right text-[9px]"></i>
+                    <span class="text-[#cccccc] flex items-center gap-1">
+                        <i class="fa-brands fa-html5 text-[#e34c26]"></i> vscode.html
+                    </span>
+                </div>
+
+                <!-- Editor Area -->
+                <div class="flex-1 flex relative overflow-hidden bg-[#1f1f1f]">
+                    <!-- Line Numbers -->
+                    <div id="gutter" class="w-12 pt-2 pr-3 text-right code-font text-sm leading-6 text-[#6e7681] select-none overflow-hidden">1</div>
+
+                    <!-- Code Input + Emmet Popup -->
+                    <div class="flex-1 relative">
+                        <!-- Empty Line Hint (Matches video line 1) -->
+                        <div id="emptyHint" class="pointer-events-none absolute top-2 left-2 code-font text-sm leading-6 text-[#6e7681] z-10">
+                            <span class="text-[#3794ff]">Generate code</span> (Ctrl+I), or <span class="text-[#3794ff]">select a language</span> (Ctrl+K M). Start typing to dismiss or <span class="underline">don't show</span> this again.
+                        </div>
+
+                        <!-- Emmet Abbreviation Dropdown (Matches video at 0:08) -->
+                        <div id="emmetPopup" class="hidden absolute top-8 left-2 bg-[#252526] border border-[#454545] rounded shadow-xl z-30 w-60 text-xs">
+                            <div onclick="expandEmmetBoilerplate()" class="px-2.5 py-1.5 bg-[#04395e] text-white flex items-center justify-between cursor-pointer">
+                                <span class="code-font font-semibold">!</span>
+                                <span class="text-[#cccccc]">Emmet Abbreviation</span>
+                            </div>
+                            <div onclick="expandEmmetBoilerplate()" class="px-2.5 py-1.5 hover:bg-[#2a2d2e] text-[#cccccc] flex items-center justify-between cursor-pointer">
+                                <span class="code-font">!!!</span>
+                                <span class="text-[#858585]"></span>
+                            </div>
+                        </div>
+
+                        <textarea id="editor"
+                            oninput="onEditorInput()"
+                            onkeydown="onEditorKeyDown(event)"
+                            onkeyup="updateStatusCursor()"
+                            onclick="updateStatusCursor()"
+                            onscroll="syncGutterScroll()"
+                            spellcheck="false"
+                            class="w-full h-full bg-transparent text-[#d4d4d4] code-font text-sm leading-6 pt-2 px-2 resize-none focus:outline-none whitespace-pre"></textarea>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Live Preview Pane (Hidden by default so editor looks like video; click Show Preview anytime) -->
+            <div id="previewPane" class="hidden flex-1 flex-col border-t lg:border-t-0 lg:border-l border-[#2b2b2b] bg-white">
+                <div class="h-9 bg-[#181818] border-b border-[#2b2b2b] px-3 flex items-center justify-between text-xs text-[#cccccc]">
+                    <span class="flex items-center gap-2">
+                        <span class="w-2 h-2 rounded-full bg-emerald-400"></span> Live Preview — vscode.html
+                    </span>
+                    <button onclick="renderPreview()" class="bg-[#0078d4] hover:bg-[#026ec1] text-white px-2.5 py-0.5 rounded text-[11px]">Refresh</button>
+                </div>
+                <iframe id="previewFrame" class="w-full flex-1 border-0 bg-white"></iframe>
+            </div>
+
+        </main>
+    </div>
+
+    <!-- Bottom Status Bar (Matches video: 0 errors, 0 warnings, Ln, Col, Spaces: 4, UTF-8, CRLF, HTML) -->
+    <footer class="h-6 bg-[#0078d4] text-white px-2.5 flex items-center justify-between text-[11px] z-40">
+        <div class="flex items-center gap-3">
+            <button onclick="openActivity('git')" class="hover:bg-white/15 px-1.5 py-0.5 rounded flex items-center gap-1">
+                <i class="fa-regular fa-circle-xmark"></i> 0
+                <i class="fa-solid fa-triangle-exclamation ml-1"></i> 0
+            </button>
+        </div>
+
+        <div class="flex items-center gap-3">
+            <span id="statusCursor" class="hover:bg-white/15 px-1.5 py-0.5 rounded cursor-pointer">Ln 1, Col 1</span>
+            <span class="hidden sm:inline hover:bg-white/15 px-1.5 py-0.5 rounded cursor-pointer">Spaces: 4</span>
+            <span class="hidden sm:inline hover:bg-white/15 px-1.5 py-0.5 rounded cursor-pointer">UTF-8</span>
+            <span class="hidden sm:inline hover:bg-white/15 px-1.5 py-0.5 rounded cursor-pointer">CRLF</span>
+            <span class="hover:bg-white/15 px-1.5 py-0.5 rounded cursor-pointer flex items-center gap-1">
+                <span class="code-font text-[10px]">{ }</span> HTML
+            </span>
+            <button onclick="alert('No new notifications')" class="hover:bg-white/15 px-1.5 py-0.5 rounded">
+                <i class="fa-regular fa-bell"></i>
+            </button>
+        </div>
+    </footer>
+
+    <script>
+        const editor = document.getElementById('editor');
+        const gutter = document.getElementById('gutter');
+        const emptyHint = document.getElementById('emptyHint');
+        const emmetPopup = document.getElementById('emmetPopup');
+        const sideBar = document.getElementById('sideBar');
+        const previewPane = document.getElementById('previewPane');
+
+        let activeActivity = null;
+        let autoRun = true;
+        let fontSizePx = 14;
+
+        function onEditorInput() {
+            emptyHint.classList.toggle('hidden', editor.value.length > 0);
+
+            const beforeCursor = editor.value.slice(0, editor.selectionStart);
+            const lastToken = beforeCursor.split(/\s+/).pop();
+            emmetPopup.classList.toggle('hidden', lastToken !== '!');
+
+            updateGutter();
+            updateStatusCursor();
+            if (autoRun) renderPreview();
+        }
+
+        function onEditorKeyDown(e) {
+            if ((e.key === 'Tab' || e.key === 'Enter') && !emmetPopup.classList.contains('hidden')) {
+                const beforeCursor = editor.value.slice(0, editor.selectionStart);
+                if (beforeCursor.endsWith('!')) {
+                    e.preventDefault();
+                    expandEmmetBoilerplate();
+                    return;
+                }
+            }
+            if (e.key === 'Tab') {
+                e.preventDefault();
+                const start = editor.selectionStart;
+                const end = editor.selectionEnd;
+                editor.value = editor.value.slice(0, start) + '    ' + editor.value.slice(end);
+                editor.selectionStart = editor.selectionEnd = start + 4;
+                onEditorInput();
+            }
+        }
+
+        function expandEmmetBoilerplate() {
+            const template = `<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Document</title>
+</head>
+<body>
+    
+</body>
+</html>`;
+            editor.value = template;
+            emmetPopup.classList.add('hidden');
+            onEditorInput();
+            editor.focus();
+        }
+
+        function updateGutter() {
+            const count = editor.value.split('\n').length;
+            let html = '';
+            for (let i = 1; i <= count; i++) html += `<div>${i}</div>`;
+            gutter.innerHTML = html;
+        }
+
+        function syncGutterScroll() {
+            gutter.scrollTop = editor.scrollTop;
+        }
+
+        function updateStatusCursor() {
+            const textUpToCursor = editor.value.slice(0, editor.selectionStart);
+            const lines = textUpToCursor.split('\n');
+            const ln = lines.length;
+            const col = lines[lines.length - 1].length + 1;
+            document.getElementById('statusCursor').textContent = `Ln ${ln}, Col ${col}`;
+        }
+
+        function renderPreview() {
+            const frame = document.getElementById('previewFrame');
+            const doc = frame.contentDocument || frame.contentWindow.document;
+            doc.open();
+            doc.write(editor.value);
+            doc.close();
+        }
+
+        function togglePreviewPane() {
+            previewPane.classList.toggle('hidden');
+            previewPane.classList.toggle('flex');
+            const isOpen = !previewPane.classList.contains('hidden');
+            document.getElementById('previewToggleBtn').textContent = isOpen ? 'Hide Preview' : 'Show Preview';
+            if (isOpen) renderPreview();
+        }
+
+        function toggleActivity(name) {
+            if (activeActivity === name && !sideBar.classList.contains('hidden')) {
+                sideBar.classList.add('hidden');
+                sideBar.classList.remove('flex');
+                activeActivity = null;
+                document.querySelectorAll('.act-btn').forEach(b => {
+                    b.classList.remove('text-white', 'border-[#0078d4]');
+                    b.classList.add('text-[#858585]', 'border-transparent');
+                });
+                return;
+            }
+            openActivity(name);
+        }
+
+        function openActivity(name) {
+            activeActivity = name;
+            sideBar.classList.remove('hidden');
+            sideBar.classList.add('flex');
+
+            document.querySelectorAll('.side-pane').forEach(p => p.classList.add('hidden'));
+            document.getElementById('pane-' + name).classList.remove('hidden');
+
+            document.querySelectorAll('.act-btn').forEach(b => {
+                b.classList.remove('text-white', 'border-[#0078d4]');
+                b.classList.add('text-[#858585]', 'border-transparent');
+            });
+            const btn = document.getElementById('act-' + name);
+            if (btn) {
+                btn.classList.remove('text-[#858585]', 'border-transparent');
+                btn.classList.add('text-white', 'border-[#0078d4]');
+            }
+            closeAllMenus();
+        }
+
+        function toggleSidebarVisibility() {
+            if (sideBar.classList.contains('hidden')) openActivity('explorer');
+            else {
+                sideBar.classList.add('hidden');
+                sideBar.classList.remove('flex');
+            }
+            closeAllMenus();
+        }
+
+        function openTopMenu(id, e) {
+            e.stopPropagation();
+            const el = document.getElementById(id);
+            const wasOpen = !el.classList.contains('hidden');
+            closeAllMenus();
+            if (!wasOpen) el.classList.remove('hidden');
+        }
+
+        function closeAllMenus() {
+            document.querySelectorAll('.vsc-menu').forEach(m => m.classList.add('hidden'));
+        }
+
+        window.addEventListener('click', () => closeAllMenus());
+
+        function openQuickOpen() {
+            closeAllMenus();
+            document.getElementById('quickOpenModal').classList.remove('hidden');
+            const inp = document.getElementById('quickOpenInput');
+            inp.value = '';
+            inp.focus();
+        }
+
+        function closeQuickOpen() {
+            document.getElementById('quickOpenModal').classList.add('hidden');
+        }
+
+        function filterQuickOpen() {
+            const val = document.getElementById('quickOpenInput').value.trim();
+            if (val === '!') {
+                expandEmmetBoilerplate();
+                closeQuickOpen();
+            }
+        }
+
+        function selectQuickItem(action) {
+            closeQuickOpen();
+            if (action === 'boilerplate') expandEmmetBoilerplate();
+            if (action === 'preview') {
+                if (previewPane.classList.contains('hidden')) togglePreviewPane();
+                else renderPreview();
+            }
+        }
+
+        function runFind() {
+            const q = document.getElementById('findBox').value;
+            const out = document.getElementById('findOutput');
+            if (!q) { out.textContent = 'Type to search in vscode.html'; return; }
+            const lines = editor.value.split('\n');
+            const hits = [];
+            lines.forEach((line, i) => {
+                if (line.toLowerCase().includes(q.toLowerCase())) {
+                    hits.push(`Line ${i + 1}: ${line.trim()}`);
+                }
+            });
+            out.innerHTML = hits.length ? hits.map(h => `<div class="py-0.5 text-[#cccccc]">${h}</div>`).join('') : 'No results';
+        }
+
+        function newEditorFile() {
+            editor.value = '';
+            onEditorInput();
+            closeAllMenus();
+        }
+
+        function clearAllCode() {
+            editor.value = '';
+            onEditorInput();
+        }
+
+        function saveHtmlFile() {
+            const blob = new Blob([editor.value], { type: 'text/html' });
+            const a = document.createElement('a');
+            a.href = URL.createObjectURL(blob);
+            a.download = 'vscode.html';
+            a.click();
+            closeAllMenus();
+        }
+
+        function toggleAutoRun() {
+            autoRun = !autoRun;
+            document.getElementById('autoRunIcon').classList.toggle('opacity-0', !autoRun);
+            closeAllMenus();
+        }
+
+        function runExec(cmd) {
+            editor.focus();
+            document.execCommand(cmd);
+            onEditorInput();
+            closeAllMenus();
+        }
+
+        function selectAllCode() {
+            editor.focus();
+            editor.select();
+            updateStatusCursor();
+            closeAllMenus();
+        }
+
+        function toggleWordWrap() {
+            editor.classList.toggle('whitespace-pre');
+            editor.classList.toggle('whitespace-pre-wrap');
+            closeAllMenus();
+        }
+
+        function changeFont(delta) {
+            fontSizePx = Math.max(11, Math.min(26, fontSizePx + delta));
+            editor.style.fontSize = fontSizePx + 'px';
+            gutter.style.fontSize = fontSizePx + 'px';
+            emptyHint.style.fontSize = fontSizePx + 'px';
+            closeAllMenus();
+        }
+
+        window.addEventListener('keydown', (e) => {
+            if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'p') {
+                e.preventDefault();
+                openQuickOpen();
+            } else if (e.key === 'Escape') {
+                closeQuickOpen();
+                closeAllMenus();
+            }
+        });
+
+        updateGutter();
+        updateStatusCursor();
+    </script>
+</body>
+</html>

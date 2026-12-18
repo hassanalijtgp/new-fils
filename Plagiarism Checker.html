@@ -1,0 +1,445 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Grammarly Style Plagiarism Checker</title>
+  <style>
+    * {
+      margin: 0;
+      padding: 0;
+      box-sizing: border-box;
+      font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;
+    }
+
+    body {
+      min-height: 100vh;
+      background: linear-gradient(135deg, #f3f0ff 0%, #eef6f4 50%, #f8fafc 100%);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 20px;
+      color: #1f2937;
+    }
+
+    .app-window {
+      width: 100%;
+      max-width: 1050px;
+      min-height: 600px;
+      background: #ffffff;
+      border-radius: 18px;
+      box-shadow: 0 24px 60px rgba(15, 23, 42, 0.12);
+      border: 1px solid #e5e7eb;
+      display: grid;
+      grid-template-columns: 1fr 340px 56px;
+      overflow: hidden;
+    }
+
+    /* Left Document Area */
+    .editor-area {
+      padding: 36px 42px;
+      border-right: 1px solid #f1f5f9;
+      display: flex;
+      flex-direction: column;
+      gap: 18px;
+    }
+
+    .doc-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      font-size: 13px;
+      font-weight: 600;
+      color: #0f766e;
+      background: #ccfbf1;
+      padding: 5px 12px;
+      border-radius: 999px;
+      width: fit-content;
+    }
+
+    .doc-title {
+      font-size: 26px;
+      font-weight: 800;
+      color: #111827;
+      outline: none;
+    }
+
+    .doc-content {
+      font-size: 16px;
+      line-height: 1.8;
+      color: #374151;
+      flex: 1;
+      outline: none;
+    }
+
+    .doc-content p {
+      margin-bottom: 16px;
+    }
+
+    .flagged-text {
+      transition: background 0.3s, border-bottom 0.3s;
+      border-radius: 4px;
+      padding: 2px 4px;
+    }
+
+    .flagged-text.active {
+      background: #fef08a;
+      border-bottom: 2px solid #eab308;
+      cursor: pointer;
+    }
+
+    .flagged-text.cited {
+      background: #dcfce7;
+      border-bottom: 2px solid #22c55e;
+    }
+
+    .citation-tag {
+      font-size: 13px;
+      font-weight: 700;
+      color: #0f766e;
+      margin-left: 4px;
+    }
+
+    /* Middle Checker Panel */
+    .checker-panel {
+      background: #fafafa;
+      border-right: 1px solid #e5e7eb;
+      padding: 24px 20px;
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+    }
+
+    .panel-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+
+    .panel-title {
+      font-size: 16px;
+      font-weight: 700;
+      color: #111827;
+    }
+
+    .brand-pill {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 12px;
+      font-weight: 700;
+      color: #059669;
+    }
+
+    .g-logo {
+      width: 22px;
+      height: 22px;
+      border-radius: 50%;
+      background: #059669;
+      color: #fff;
+      display: grid;
+      place-items: center;
+      font-weight: 800;
+      font-size: 13px;
+    }
+
+    .score-card {
+      background: #ffffff;
+      border: 1px solid #e5e7eb;
+      border-radius: 14px;
+      padding: 16px;
+      box-shadow: 0 4px 12px rgba(0, 0, 0, 0.03);
+    }
+
+    .score-row {
+      display: flex;
+      align-items: baseline;
+      justify-content: space-between;
+      margin-bottom: 8px;
+    }
+
+    .score-num {
+      font-size: 32px;
+      font-weight: 800;
+      color: #111827;
+    }
+
+    .score-label {
+      font-size: 13px;
+      color: #6b7280;
+    }
+
+    .progress-bar {
+      width: 100%;
+      height: 8px;
+      background: #e5e7eb;
+      border-radius: 999px;
+      overflow: hidden;
+    }
+
+    .progress-fill {
+      height: 100%;
+      width: 0%;
+      background: linear-gradient(90deg, #10b981, #f59e0b);
+      transition: width 0.6s ease;
+    }
+
+    .match-card {
+      background: #ffffff;
+      border: 1px solid #e5e7eb;
+      border-radius: 14px;
+      padding: 16px;
+      display: none;
+      flex-direction: column;
+      gap: 10px;
+      animation: slideUp 0.3s ease;
+    }
+
+    .match-card.visible {
+      display: flex;
+    }
+
+    @keyframes slideUp {
+      from { opacity: 0; transform: translateY(8px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    .match-badge {
+      font-size: 11px;
+      font-weight: 700;
+      text-transform: uppercase;
+      color: #b45309;
+      background: #fef3c7;
+      padding: 4px 8px;
+      border-radius: 6px;
+      width: fit-content;
+    }
+
+    .source-link {
+      font-size: 13px;
+      color: #2563eb;
+      text-decoration: none;
+      font-weight: 600;
+      word-break: break-all;
+    }
+
+    .source-link:hover {
+      text-decoration: underline;
+    }
+
+    .btn-row {
+      display: flex;
+      gap: 8px;
+      margin-top: 4px;
+    }
+
+    button {
+      border: none;
+      border-radius: 8px;
+      padding: 9px 14px;
+      font-size: 13px;
+      font-weight: 700;
+      cursor: pointer;
+      transition: transform 0.1s, opacity 0.2s;
+    }
+
+    button:active {
+      transform: scale(0.97);
+    }
+
+    .btn-primary {
+      background: #059669;
+      color: #ffffff;
+      flex: 1;
+    }
+
+    .btn-secondary {
+      background: #f3f4f6;
+      color: #374151;
+    }
+
+    .empty-state {
+      text-align: center;
+      color: #6b7280;
+      font-size: 14px;
+      padding: 30px 10px;
+      line-height: 1.5;
+    }
+
+    /* Right Floating Icon Rail */
+    .side-rail {
+      background: #ffffff;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      padding: 18px 0;
+      gap: 16px;
+    }
+
+    .rail-icon {
+      width: 38px;
+      height: 38px;
+      border-radius: 10px;
+      display: grid;
+      place-items: center;
+      cursor: pointer;
+      font-size: 16px;
+      border: 1px solid transparent;
+      background: #f8fafc;
+      transition: all 0.2s;
+    }
+
+    .rail-icon:hover, .rail-icon.active {
+      background: #ecfdf5;
+      border-color: #10b981;
+      color: #059669;
+    }
+
+    @media (max-width: 860px) {
+      .app-window {
+        grid-template-columns: 1fr;
+      }
+      .side-rail {
+        flex-direction: row;
+        justify-content: center;
+        border-top: 1px solid #e5e7eb;
+      }
+    }
+  </style>
+</head>
+<body>
+
+  <div class="app-window">
+    <!-- Document Editor -->
+    <div class="editor-area">
+      <div class="doc-badge">Draft Document • Editable</div>
+      <div class="doc-title" contenteditable="true">
+        Strategies for Reducing Plastic Use in the Beverage Industry
+      </div>
+      <div class="doc-content" id="docContent" contenteditable="true">
+        <p>
+          Global beverage companies are rethinking packaging designs to cut down single-use waste and improve recycling rates across urban markets.
+        </p>
+        <p>
+          <span class="flagged-text" id="borrowedLine">
+            Plastic waste has become a significant environmental concern, with millions of tons entering oceans and landfills every single year.
+          </span>
+          <span class="citation-tag" id="citationSlot"></span>
+        </p>
+        <p>
+          Transitioning toward refillable glass bottles, aluminum cans, and plant-based polymers offers a measurable path toward circular sustainability.
+        </p>
+      </div>
+    </div>
+
+    <!-- Plagiarism Checker Side Panel -->
+    <aside class="checker-panel">
+      <div class="panel-header">
+        <span class="panel-title">Plagiarism Checker</span>
+        <span class="brand-pill"><span class="g-logo">G</span> Fresh Draft</span>
+      </div>
+
+      <div class="score-card">
+        <div class="score-row">
+          <span class="score-num" id="percentText">0%</span>
+          <span class="score-label" id="statusLabel">Ready to scan</span>
+        </div>
+        <div class="progress-bar">
+          <div class="progress-fill" id="progressFill"></div>
+        </div>
+      </div>
+
+      <button class="btn-primary" id="scanBtn">Scan for Plagiarism</button>
+
+      <div class="empty-state" id="emptyState">
+        Side panel mein <strong>Scan</strong> ya right side par 🔍 icon par click karke borrowed lines check karein.
+      </div>
+
+      <div class="match-card" id="matchCard">
+        <span class="match-badge">14% Match Found</span>
+        <div style="font-size: 13px; color: #374151;">
+          Matched phrase detected in external publication:
+        </div>
+        <a href="https://example.org/global-plastic-report" target="_blank" class="source-link">
+          https://eco-journal.org/global-plastic-waste-report
+        </a>
+        <div class="btn-row">
+          <button class="btn-primary" id="citeBtn">Cite!</button>
+          <button class="btn-secondary" id="dismissBtn">Dismiss</button>
+        </div>
+      </div>
+    </aside>
+
+    <!-- Right Icon Rail -->
+    <div class="side-rail">
+      <div class="rail-icon" title="Writing Assistant">✍️</div>
+      <div class="rail-icon active" id="railSearchBtn" title="Plagiarism Checker">🔍</div>
+      <div class="rail-icon" title="Tone Detector">🎯</div>
+      <div class="rail-icon" id="resetBtn" title="Reset Demo">🔄</div>
+    </div>
+  </div>
+
+  <script>
+    const scanBtn = document.getElementById("scanBtn");
+    const railSearchBtn = document.getElementById("railSearchBtn");
+    const resetBtn = document.getElementById("resetBtn");
+    const percentText = document.getElementById("percentText");
+    const statusLabel = document.getElementById("statusLabel");
+    const progressFill = document.getElementById("progressFill");
+    const emptyState = document.getElementById("emptyState");
+    const matchCard = document.getElementById("matchCard");
+    const borrowedLine = document.getElementById("borrowedLine");
+    const citationSlot = document.getElementById("citationSlot");
+    const citeBtn = document.getElementById("citeBtn");
+    const dismissBtn = document.getElementById("dismissBtn");
+
+    function runScan() {
+      statusLabel.textContent = "Scanning database...";
+      emptyState.style.display = "none";
+
+      setTimeout(() => {
+        percentText.textContent = "14%";
+        statusLabel.textContent = "1 borrowed line found";
+        progressFill.style.width = "14%";
+        borrowedLine.classList.add("active");
+        borrowedLine.classList.remove("cited");
+        matchCard.classList.add("visible");
+      }, 450);
+    }
+
+    scanBtn.addEventListener("click", runScan);
+    railSearchBtn.addEventListener("click", runScan);
+
+    citeBtn.addEventListener("click", () => {
+      borrowedLine.classList.remove("active");
+      borrowedLine.classList.add("cited");
+      citationSlot.textContent = "(Eco-Journal Report, 2026)";
+      statusLabel.textContent = "Citation added!";
+      matchCard.classList.remove("visible");
+      emptyState.style.display = "block";
+      emptyState.innerHTML = "✅ <strong>Citation added!</strong> Aapka draft ab original aur properly cited hai.";
+    });
+
+    dismissBtn.addEventListener("click", () => {
+      borrowedLine.classList.remove("active");
+      matchCard.classList.remove("visible");
+      percentText.textContent = "0%";
+      progressFill.style.width = "0%";
+      statusLabel.textContent = "No active flags";
+      emptyState.style.display = "block";
+      emptyState.textContent = "Flag dismiss kar diya gaya hai.";
+    });
+
+    resetBtn.addEventListener("click", () => {
+      percentText.textContent = "0%";
+      progressFill.style.width = "0%";
+      statusLabel.textContent = "Ready to scan";
+      borrowedLine.classList.remove("active", "cited");
+      citationSlot.textContent = "";
+      matchCard.classList.remove("visible");
+      emptyState.style.display = "block";
+      emptyState.innerHTML = "Side panel mein <strong>Scan</strong> ya right side par 🔍 icon par click karke borrowed lines check karein.";
+    });
+  </script>
+</body>
+</html>
